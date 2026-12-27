@@ -49,6 +49,12 @@ export function renderSkeleton(el, rows = 3) {
 export function fmtAxisNum(n, prefix = '') {
   const v = Number(n || 0);
   const abs = Math.abs(v);
+  if (isEn()) {
+    if (abs >= 1e9) return `${prefix}${(v / 1e9).toFixed(1)}B`;
+    if (abs >= 1e6) return `${prefix}${(v / 1e6).toFixed(1)}M`;
+    if (abs >= 1e3) return `${prefix}${(v / 1e3).toFixed(abs >= 1e5 ? 0 : 1)}K`;
+    return `${prefix}${Math.round(v)}`;
+  }
   if (abs >= 1e8) return `${prefix}${(v / 1e8).toFixed(1)}亿`;
   if (abs >= 1e4) return `${prefix}${(v / 1e4).toFixed(abs >= 1e5 ? 0 : 1)}万`;
   if (abs >= 1e3) return `${prefix}${(v / 1e3).toFixed(1)}k`;
@@ -89,6 +95,379 @@ export function brandQuery(brandId, sep = '?') {
   return `${sep}brand_id=${encodeURIComponent(b)}`;
 }
 
+// --- Bilingual ZH / EN Runtime & Lossless Auto-i18n for Shell + All 7 Modules ---
+const LANG_KEY = 'v54_helm_lang';
+
+export function getHelmLang() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const ql = (q.get('lang') || '').trim().toLowerCase();
+    if (ql === 'en' || ql === 'en-us') {
+      localStorage.setItem(LANG_KEY, 'en');
+      return 'en';
+    }
+    if (ql === 'zh' || ql === 'zh-cn') {
+      localStorage.setItem(LANG_KEY, 'zh');
+      return 'zh';
+    }
+    const h = window.location.hash || '';
+    const hm = h.match(/(?:^|[#&])lang=(en|zh)/i);
+    if (hm) {
+      const hl = hm[1].toLowerCase();
+      localStorage.setItem(LANG_KEY, hl);
+      return hl;
+    }
+    const saved = (localStorage.getItem(LANG_KEY) || '').toLowerCase();
+    return saved.startsWith('en') ? 'en' : 'zh';
+  } catch {
+    return 'zh';
+  }
+}
+
+export function isEn() {
+  return getHelmLang() === 'en';
+}
+
+export function tr(zh, en) {
+  return isEn() ? en : zh;
+}
+
+const _origTextMap = new WeakMap();
+const _origAttrMap = new WeakMap();
+let _autoI18nObserver = null;
+let _autoI18nApplying = false;
+
+// Comprehensive longest-first ZH -> EN dictionary covering Shell + M1..M8 modules
+const MODULE_ZH_EN = [
+  ['公开 Demo 已对核心算法权重与校准台账启用商业知识产权保护（仍可在上方实时体验服务端 A/B 评分）。完整自托管调参请部署私有版本。', 'Core algorithmic weights & calibration ledger are protected commercial IP in Public Demo (live server-side A/B scoring remains active above). Deploy self-hosted for full tuning.'],
+  ['实时对比两版标题与正文在 LCM 具身度、SPEACC、调节聚焦、真感力反 AI 腔与目标平台一手推荐机制下的表现', 'Live side-by-side scoring across 6D Media Psychology (LCM, SPEACC, Regulatory Fit, Anti-AI-Slop) and 14 first-party platform ranking engines'],
+  ['按季度调研或实盘反馈动态微调反 AI 腔系数 λ_slop 与行业自定义模板禁用词，实时生效且支持一键回滚基线', 'Hot-calibrate anti-AI-slop λ_slop and vertical banned lexicons with SHA-256 versioning and instant baseline rollback'],
+  ['传播心理学 6 维 × 2026 平台算法 · 文案 A/B 对照实验室', '6D Media Psychology × 2026 Platform Ranking · Copy A/B Showdown Lab'],
+  ['在线热权重调参台（实时生成新 SHA-256 版本快照）', 'Live Hot-Weight Calibration Console (SHA-256 Snapshots)'],
+  ['独立模块接入指南（HTTP REST & Streamable HTTP MCP）', 'Standalone Module Integration Guide (HTTP REST & Streamable HTTP MCP)'],
+  ['独立模块接入指南（HTTP REST &amp; Streamable HTTP MCP）', 'Standalone Module Integration Guide (HTTP REST & Streamable HTTP MCP)'],
+  ['点击上方「运行 A/B 实时 PK」记录对比实验', 'Click "Run Live A/B PK" above to record an experiment'],
+  ['每次参数调整生成唯一 SHA-256 指纹，满足第三方可重算与审计要求', 'Every parameter update generates an auditable SHA-256 fingerprint'],
+  ['每次对比自动沉淀至 SQLite，支持跨周期复盘文案优化增益', 'Experiments persist in SQLite for cross-cycle copy lift review'],
+  ['L1 周更 · L2 月更 · L3 季更 · L4 半年心理校准', 'L1 Weekly · L2 Monthly · L3 Quarterly · L4 Semi-Annual Calibration'],
+  ['四层更新节律与概念漂移熔断监控', '4-Tier Update Cadence & Concept Drift Guard'],
+  ['14 大中外平台 2026 一手算法机制图谱', '14 Global & CN Platforms — 2026 First-Party Ranking Atlas'],
+  ['MCG Core 独立算法引擎 (M8)', 'MCG Core Algorithm Engine (M8)'],
+  ['14 平台算法与热调参', '14-Platform Atlas & Tuning'],
+  ['四层节律与独立接入', '4-Tier Cadence & SDK'],
+  ['多媒介差异化半衰期曲线', 'Multi-Media Citation Half-Life Curves'],
+  ['热权重校准版本台账', 'Hot-Weight Calibration Ledger'],
+  ['可脱离 Hub 单独运行', 'Runs Standalone Outside Hub'],
+  ['方案 A（实测真感版）', 'Variant A (Empirical Human Copy)'],
+  ['方案 B（常见 AI 模板吹捧版）', 'Variant B (Generic AI-Slop Copy)'],
+  ['反 AI 腔惩罚系数', 'Anti-AI-Slop Penalty'],
+  ['自定义行业模板/油腻词（逗号分隔）', 'Custom Banned / Cliché Terms (comma-separated)'],
+  ['本次校准原因（写入审计台账）', 'Calibration Reason (written to audit log)'],
+  ['保存热权重快照', 'Save Weight Snapshot'],
+  ['恢复默认基线', 'Reset Baseline'],
+  ['运行 A/B 实时 PK', 'Run Live A/B PK'],
+  ['导出报告 JSON', 'Export Report JSON'],
+  ['A/B 实验历史记录', 'A/B Experiment History'],
+  ['传播心理学维度', 'Media Psychology Dimension'],
+  ['官方论文 / 机制锚点', 'First-Party Paper / Mechanism'],
+  ['2026 核心排序规则', '2026 Core Ranking Rule'],
+  ['调节聚焦：自动识别', 'Regulatory Focus: Auto-Detect'],
+  ['防御避害（医药/金融/大额B2B）', 'Prevention Focus (Pharma / Finance / B2B)'],
+  ['促进趋利（新品/消费/出海）', 'Promotion Focus (DTC / Consumer / Export)'],
+  ['双轨均衡', 'Dual-Track Balanced'],
+  ['无 AI 模板腔', 'Zero AI-Slop'],
+  ['胜出方案：', 'Winner: '],
+  ['综合分差', 'Composite Δ'],
+  ['平台契合', 'Platform Fit'],
+  ['差值 (A−B)', 'Delta (A−B)'],
+  ['方案 A vs 方案 B', 'Variant A vs Variant B'],
+  ['方案 A', 'Variant A'],
+  ['方案 B', 'Variant B'],
+  ['标题 A', 'Title A'],
+  ['正文 A', 'Body A'],
+  ['标题 B', 'Title B'],
+  ['正文 B', 'Body B'],
+  ['得分对比', 'Score'],
+  ['文案 A/B 实验室', 'Copy A/B Lab'],
+  ['自定义禁用词', 'Custom Banned Terms'],
+  ['SHA-256 指纹', 'SHA-256 Hash'],
+  ['校准原因', 'Reason'],
+  ['校准 ID', 'Cal ID'],
+  ['归属团队', 'Platform Owner'],
+  ['ELM 路径', 'ELM Route'],
+  ['半衰期', 'Half-Life'],
+  ['生效中', 'Active'],
+  ['历史快照', 'Archived'],
+  ['标准词库', 'Standard Lexicon'],
+  // M1 Composer / Studio
+  ['创作工坊与 14 端真机预览', 'Content Studio & 14-Platform Preview'],
+  ['创作与 14 端预览', 'Studio & 14-End Preview'],
+  ['一键生成 14 端变体', 'Generate 14 Variants'],
+  ['一键改写', 'Auto-Rewrite'],
+  ['广告法与 GEO 自检', 'Compliance & GEO Check'],
+  ['创意炼金', 'Creative Alchemy'],
+  ['视觉提示词', 'Visual Prompts'],
+  ['权威学术引证', 'Scholarly Citations'],
+  ['保存母本', 'Save Master Copy'],
+  ['发送至分发队列', 'Send to Dispatch Queue'],
+  ['真机预览', 'Device Preview'],
+  ['母本内容', 'Master Draft'],
+  ['母本标题', 'Master Title'],
+  ['母本正文', 'Master Body'],
+  ['目标平台', 'Target Platform'],
+  ['合规自检', 'Compliance Check'],
+  ['品牌空间', 'Brand Space'],
+  // M2 Dispatch
+  ['多平台分发与排期队列', 'Multi-Platform Dispatch & Schedule'],
+  ['分发队列', 'Dispatch Queue'],
+  ['站点与电商店铺资产', 'Sites & E-Com Stores'],
+  ['新建分发工单', 'New Dispatch Ticket'],
+  ['L2 浏览器接力', 'L2 Browser Handoff'],
+  ['L1 官方直发', 'L1 Official API'],
+  ['排期日历', 'Schedule Calendar'],
+  ['待人工确认', 'Pending Review'],
+  ['已发布', 'Published'],
+  ['全部站点', 'All Sites'],
+  // M4 Pulse Analytics
+  ['全域访客地图与 AI 爬虫', 'Global Visitor Map & AI Crawlers'],
+  ['社媒互动与评论监测', 'Social Engagement & Comments'],
+  ['全电商漏斗与 GMV', 'Omni E-Com Funnel & GMV'],
+  ['归因短链与二维码', 'Attribution Shortlinks & QR'],
+  ['外挂密钥、Webhook 与埋点', 'API Keys, Webhooks & Tracking'],
+  ['社媒自动采集与评论', 'Social Auto-Capture & Comments'],
+  ['访客地图与 AI 爬虫', 'Visitor Map & AI Crawlers'],
+  ['真实访客', 'Human Visits'],
+  ['独立访客', 'Unique Visitors'],
+  ['独立 IP', 'Unique IPs'],
+  ['住宅 IP', 'Residential IP'],
+  ['机房 IP', 'Datacenter IP'],
+  ['住宅/机房 IP', 'Residential / DC IP'],
+  ['AI 爬虫排行', 'Top AI Crawlers'],
+  ['AI 爬虫抓取', 'AI Bot Crawls'],
+  ['AI 爬虫', 'AI Crawlers'],
+  ['生成短链', 'Create Shortlink'],
+  ['短链跳转', 'Shortlink Redirects'],
+  ['立即采集', 'Poll Now'],
+  ['全电商平台', 'All E-Com Channels'],
+  ['成交订单', 'Orders'],
+  ['监控商详', 'Tracked SKUs'],
+  ['加购转化', 'Add-to-Cart'],
+  // M5 GEO Lab
+  ['网页 SEO/GEO 与 SERP', 'Web SEO/GEO & SERP'],
+  ['38-Bot AI 爬虫矩阵', '38-Bot AI Crawler Matrix'],
+  ['26 引擎 AI 引用与衰减', '26-Engine AI Citations & Decay'],
+  ['AutoGEO 结构化改写', 'AutoGEO Structured Rewrite'],
+  ['商详 SEO/GEO 与 AI 雷达', 'Product SEO/GEO & AI Radar'],
+  ['竞品 AI 声量雷达', 'Competitor AI SoM Radar'],
+  ['一键实网探测', 'Run Live Probe'],
+  ['开始体检', 'Run Audit'],
+  ['开始改写', 'Run Rewrite'],
+  ['生成 JSON-LD', 'Generate JSON-LD'],
+  ['引用确认', 'Verified Citations'],
+  ['11 天衰减告警', '11-Day Decay Alerts'],
+  ['双周刷新提醒', 'Bi-Weekly Refresh Alerts'],
+  ['品牌词引用', 'Brand Citation'],
+  ['非品牌词', 'Non-Brand'],
+  // M6 Leads Bridge
+  ['全渠道线索与成交管理', 'Omni-Channel Leads & Deals CRM'],
+  ['高意向线索收件箱', 'HOT Leads Inbox'],
+  ['全部客户与成交管理', 'All Leads & Deals'],
+  ['新建线索', 'New Lead'],
+  ['标记成交', 'Mark Converted'],
+  ['高意向', 'HOT'],
+  ['中意向', 'WARM'],
+  ['待跟进', 'Pending'],
+  ['已成交', 'Converted'],
+  ['归因成交额', 'Attributed Revenue'],
+  ['线索来源', 'Lead Source'],
+  // M7 SocialROI Pro Bridge
+  ['ROI 预算与实盘精算', 'ROI Budget & Waterfall Engine'],
+  ['开始测算', 'Run Simulation'],
+  ['只读精算', 'Read-Only Simulation'],
+  ['口袋瀑布', 'Pocket Waterfall'],
+  ['30 天搜索溢出', '30-Day Search Spillover'],
+  ['预算金额', 'Campaign Budget'],
+  // Common UI terms & brands
+  ['Acme Health 国内医药+O2O（示例）', 'Acme Health CN Pharma+O2O (Demo)'],
+  ['NovaEV 全球出海（示例）', 'NovaEV Global Export (Demo)'],
+  ['Crest Wealth 投顾合规（示例）', 'Crest Wealth Advisory (Demo)'],
+  ['Lumina 消费电子国内（示例）', 'Lumina Consumer Tech CN (Demo)'],
+  ['ApexEquip 工业设备出海（示例）', 'ApexEquip Industrial B2B (Demo)'],
+  ['全部品牌空间', 'All Brand Workspaces'],
+  ['全部品牌', 'All Brands'],
+  ['全部渠道', 'All Channels'],
+  ['全部平台', 'All Platforms'],
+  ['小红书', 'Xiaohongshu'],
+  ['微信公众号', 'WeChat OA'],
+  ['微信视频号', 'WeChat Channels'],
+  ['抖音', 'Douyin'],
+  ['快手', 'Kuaishou'],
+  ['B站', 'Bilibili'],
+  ['知乎', 'Zhihu'],
+  ['微博', 'Weibo'],
+  ['独立站', 'Independent Site'],
+  ['官网', 'Official Site'],
+  ['天猫', 'Tmall'],
+  ['京东', 'JD.com'],
+  ['拼多多', 'Pinduoduo'],
+  ['抖店', 'Douyin Shop'],
+  ['美团买药', 'Meituan Health'],
+  ['饿了么买药', 'Ele.me Health'],
+  ['导出 CSV', 'Export CSV'],
+  ['导出 JSON', 'Export JSON'],
+  ['立即执行', 'Run Now'],
+  ['加载中…', 'Loading…'],
+  ['加载中', 'Loading'],
+  ['暂无数据', 'No data'],
+  ['平台', 'Platform'],
+  ['时间', 'Time'],
+  ['状态', 'Status'],
+  ['操作', 'Action'],
+  ['胜出', 'Winner'],
+  ['刷新', 'Refresh'],
+  ['保存', 'Save'],
+  ['取消', 'Cancel'],
+  ['关闭', 'Close'],
+  ['搜索', 'Search'],
+  ['筛选', 'Filter'],
+  ['全部', 'All'],
+  ['曝光', 'Views'],
+  ['点赞', 'Likes'],
+  ['评论', 'Comments'],
+  ['收藏', 'Saves'],
+  ['转发', 'Shares'],
+  ['访客', 'Visits'],
+  ['线索', 'Leads'],
+  ['营收', 'Revenue'],
+  ['订单', 'Orders'],
+  ['渠道', 'Channel'],
+  ['摘要', 'Summary'],
+  ['详情', 'Details'],
+  ['心理', 'Psych'],
+].sort((a, b) => b[0].length - a[0].length);
+
+export function translateZhToEn(raw) {
+  if (!raw || typeof raw !== 'string') return raw;
+  if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
+  let out = raw;
+  for (const [zh, en] of MODULE_ZH_EN) {
+    if (out.includes(zh)) out = out.split(zh).join(en);
+  }
+  out = out
+    .replace(/(\d+)\s*条/g, '$1 items')
+    .replace(/(\d+)\s*篇/g, '$1 items')
+    .replace(/(\d+)\s*个工具/g, '$1 tools')
+    .replace(/(\d+)\s*份/g, '$1 files')
+    .replace(/(\d+)\s*笔/g, '$1 deals')
+    .replace(/(\d+)\s*款/g, '$1 SKUs')
+    .replace(/(\d+)\s*平台/g, '$1 platforms')
+    .replace(/每\s*(\d+)d/g, 'Every $1d')
+    .replace(/每\s*(\d+)\s*分钟/g, 'Every $1m')
+    .replace(/剩\s*(\d+)d/g, '$1d left')
+    .replace(/近\s*(\d+)\s*天/g, 'Last $1d')
+    .replace(/锚定\s+/g, 'Anchored: ')
+    .replace(/距上次校准\s*/g, 'Since calibration: ');
+  return out;
+}
+
+export function applyAutoI18n(rootEl, lang = getHelmLang()) {
+  if (!rootEl || _autoI18nApplying) return;
+  _autoI18nApplying = true;
+  try {
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement?.tagName;
+      if (!parentTag || parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'TEXTAREA') continue;
+      if (node.parentElement?.closest('[data-no-autoi18n]')) continue;
+      const cur = node.nodeValue || '';
+      if (!cur.trim()) continue;
+      if (lang === 'en') {
+        if (!_origTextMap.has(node) && /[\u4e00-\u9fff]/.test(cur)) {
+          _origTextMap.set(node, cur);
+        }
+        const src = _origTextMap.get(node) || cur;
+        const next = translateZhToEn(src);
+        if (next !== cur) node.nodeValue = next;
+      } else {
+        if (_origTextMap.has(node)) {
+          const orig = _origTextMap.get(node);
+          if (orig !== cur) node.nodeValue = orig;
+        }
+      }
+    }
+    rootEl.querySelectorAll('input[placeholder], textarea[placeholder], [title]').forEach((el) => {
+      if (el.closest('[data-no-autoi18n]')) return;
+      let saved = _origAttrMap.get(el);
+      if (!saved) {
+        saved = {};
+        if (el.hasAttribute('placeholder') && /[\u4e00-\u9fff]/.test(el.getAttribute('placeholder') || '')) {
+          saved.placeholder = el.getAttribute('placeholder');
+        }
+        if (el.hasAttribute('title') && /[\u4e00-\u9fff]/.test(el.getAttribute('title') || '')) {
+          saved.title = el.getAttribute('title');
+        }
+        if (Object.keys(saved).length) _origAttrMap.set(el, saved);
+      }
+      if (!saved) return;
+      for (const attr of ['placeholder', 'title']) {
+        if (saved[attr] === undefined) continue;
+        el.setAttribute(attr, lang === 'en' ? translateZhToEn(saved[attr]) : saved[attr]);
+      }
+    });
+  } finally {
+    _autoI18nApplying = false;
+  }
+}
+
+export function setHelmLang(lang) {
+  const norm = String(lang || '').toLowerCase().startsWith('en') ? 'en' : 'zh';
+  try { localStorage.setItem(LANG_KEY, norm); } catch {}
+  document.documentElement.lang = norm === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.setAttribute('data-lang', norm);
+  window.dispatchEvent(new CustomEvent('via54:lang', { detail: { lang: norm } }));
+  return norm;
+}
+
+export function installModuleAutoI18n() {
+  const run = () => {
+    const lang = getHelmLang();
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.documentElement.setAttribute('data-lang', lang);
+    applyAutoI18n(document.body, lang);
+    const btn = document.getElementById('v54-standalone-lang-btn');
+    if (btn) btn.textContent = lang === 'en' ? '中文' : 'EN';
+  };
+  // Inject a clean EN/中 toggle button in standalone module mode (when not inside Hub shell)
+  if (window.parent === window && !document.getElementById('btn-lang') && !document.getElementById('v54-standalone-lang-btn')) {
+    const bar = document.querySelector('.page-bar');
+    if (bar) {
+      const btn = document.createElement('button');
+      btn.id = 'v54-standalone-lang-btn';
+      btn.className = 'btn sm';
+      btn.style.marginLeft = '8px';
+      btn.title = 'Switch Language / 切换中英文';
+      btn.textContent = isEn() ? '中文' : 'EN';
+      btn.onclick = () => {
+        const next = isEn() ? 'zh' : 'en';
+        setHelmLang(next);
+        run();
+      };
+      bar.appendChild(btn);
+    }
+  }
+  run();
+  if (!_autoI18nObserver && typeof MutationObserver !== 'undefined') {
+    let timer = null;
+    _autoI18nObserver = new MutationObserver(() => {
+      if (_autoI18nApplying || !isEn()) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => applyAutoI18n(document.body, 'en'), 60);
+    });
+    _autoI18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+}
+
 export function initThemeSync(onSync) {
   const apply = (theme) => {
     const t = theme === 'dark' ? 'dark' : 'light';
@@ -99,9 +478,23 @@ export function initThemeSync(onSync) {
   } catch {
     apply('light');
   }
+  // Enable lossless bilingual sync inside mounted/standalone modules (shell manages its own i18n)
+  if (!document.getElementById('app-shell')) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', installModuleAutoI18n, { once: true });
+    } else {
+      installModuleAutoI18n();
+    }
+  }
   window.addEventListener('message', (ev) => {
     if (!ev.data || ev.data.type !== 'VIA54_SYNC_STATE') return;
     if (ev.data.theme) apply(ev.data.theme);
+    if (ev.data.lang) {
+      setHelmLang(ev.data.lang);
+      if (!document.getElementById('app-shell')) {
+        applyAutoI18n(document.body, ev.data.lang);
+      }
+    }
     if (typeof onSync === 'function') onSync(ev.data);
   });
   // Forward global Cmd/Ctrl+K and Escape from embedded module iframes to parent Hub
@@ -257,7 +650,7 @@ export function renderDonut(title, items) {
 export function renderLineChart(containerEl, series, lines, opts = {}) {
   if (!containerEl) return;
   if (!series || !series.length || !lines || !lines.length) {
-    containerEl.innerHTML = '<div class="card-sub" style="padding:28px 0;text-align:center;">暂无时间序列数据</div>';
+    containerEl.innerHTML = `<div class="card-sub" style="padding:28px 0;text-align:center;">${tr('暂无时间序列数据', 'No time-series data')}</div>`;
     return;
   }
 
@@ -387,12 +780,12 @@ export function renderLineChart(containerEl, series, lines, opts = {}) {
     if (avgVal > 0) {
       const ay = y(mapVal(avgVal, k0));
       avgRefLine = `<line x1="${pl}" y1="${ay.toFixed(1)}" x2="${w - pr}" y2="${ay.toFixed(1)}" stroke="${visLines[0].color}" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.65"/>
-        <text x="${w - pr - 4}" y="${(ay - 4).toFixed(1)}" font-size="9.5" font-weight="700" fill="${visLines[0].color}" text-anchor="end">均值 ${esc(fmtAxisNum(avgVal, visLines[0].prefix || prefix))}</text>`;
+        <text x="${w - pr - 4}" y="${(ay - 4).toFixed(1)}" font-size="9.5" font-weight="700" fill="${visLines[0].color}" text-anchor="end">${tr('均值', 'Avg')} ${esc(fmtAxisNum(avgVal, visLines[0].prefix || prefix))}</text>`;
     }
   }
 
-  const scaleTag = scale === 'log' ? '<span class="badge neutral" style="font-size:10px;padding:1px 6px;">对数刻度</span>' : (scale === 'norm' ? '<span class="badge info" style="font-size:10px;padding:1px 6px;">归一化 %</span>' : '');
-  const legendHint = lines.length > 1 ? '<span style="margin-left:auto;color:var(--text-3);font-size:11px;">点击图例可隐藏/显示系列</span>' : '';
+  const scaleTag = scale === 'log' ? `<span class="badge neutral" style="font-size:10px;padding:1px 6px;">${tr('对数刻度', 'Log Scale')}</span>` : (scale === 'norm' ? `<span class="badge info" style="font-size:10px;padding:1px 6px;">${tr('归一化 %', 'Normalized %')}</span>` : '');
+  const legendHint = lines.length > 1 ? `<span style="margin-left:auto;color:var(--text-3);font-size:11px;">${tr('点击图例可隐藏/显示系列', 'Click legend to toggle series')}</span>` : '';
   const legend = `<div class="chart-legend">${lines.map((l) => `<span class="leg-item ${hiddenKeys.has(l.key) ? 'is-muted' : ''}" data-leg-key="${esc(l.key)}"><i style="background:${l.color};"></i>${esc(l.label)}</span>`).join('')}${scaleTag}${legendHint}</div>`;
   containerEl.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">${grids}${shapes}${avgRefLine}${xLabels}<line class="ch-vline" y1="${pt}" y2="${h - pb}" stroke="var(--line-2)" stroke-dasharray="3 3" style="display:none;"/>${overlays}</svg><div class="chart-tip"></div>${legend}`;
 
@@ -422,7 +815,7 @@ export function renderLineChart(containerEl, series, lines, opts = {}) {
       vline.setAttribute('x1', x(i));
       vline.setAttribute('x2', x(i));
       vline.style.display = 'block';
-      tip.innerHTML = `<div style="font-weight:700;margin-bottom:3px;">${esc(d.full_key || d.label)}${opts.cumulative ? '（累计）' : ''}</div>` +
+      tip.innerHTML = `<div style="font-weight:700;margin-bottom:3px;">${esc(d.full_key || d.label)}${opts.cumulative ? tr('（累计）', ' (Cumulative)') : ''}</div>` +
         visLines.map((l) => {
           const rawVal = Number(d[l.key] || 0);
           const normNote = scale === 'norm' ? ` <span style="opacity:.7;">(${Math.round((rawVal / linePeak[l.key]) * 100)}%)</span>` : '';
@@ -444,7 +837,7 @@ export function renderLineChart(containerEl, series, lines, opts = {}) {
 export function renderBarChart(containerEl, rows, bars, opts = {}) {
   if (!containerEl) return;
   if (!rows || !rows.length || !bars || !bars.length) {
-    containerEl.innerHTML = '<div class="card-sub" style="padding:28px 0;text-align:center;">当前筛选维度暂无对比数据</div>';
+    containerEl.innerHTML = `<div class="card-sub" style="padding:28px 0;text-align:center;">${tr('当前筛选维度暂无对比数据', 'No comparison data for selected filters')}</div>`;
     return;
   }
   const isDense = rows.length > 10;
@@ -503,7 +896,7 @@ export function renderBarChart(containerEl, rows, bars, opts = {}) {
     return `${hoverBand}${rects}${xLbl}${hit}`;
   }).join('');
 
-  const legend = `<div class="chart-legend">${bars.map((b) => `<span class="${bars.length > 1 ? 'leg-item ' : ''}${hiddenKeys.has(b.key) ? 'is-muted' : ''}" data-leg-key="${esc(b.key)}"><i style="background:${b.color};"></i>${esc(b.label)}</span>`).join('')}${opts.onBarClick ? '<span style="margin-left:auto;color:var(--text-3);font-size:11px;">点击任意柱体可钻取筛选</span>' : ''}</div>`;
+  const legend = `<div class="chart-legend">${bars.map((b) => `<span class="${bars.length > 1 ? 'leg-item ' : ''}${hiddenKeys.has(b.key) ? 'is-muted' : ''}" data-leg-key="${esc(b.key)}"><i style="background:${b.color};"></i>${esc(b.label)}</span>`).join('')}${opts.onBarClick ? `<span style="margin-left:auto;color:var(--text-3);font-size:11px;">${tr('点击任意柱体可钻取筛选', 'Click any bar to drill down')}</span>` : ''}</div>`;
   containerEl.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${w} ${h}">${grids}${cols}</svg><div class="chart-tip"></div>${legend}`;
 
   if (bars.length > 1) {
@@ -548,7 +941,7 @@ export function renderBarChart(containerEl, rows, bars, opts = {}) {
 export function renderFunnelChart(containerEl, stages) {
   if (!containerEl) return;
   if (!stages || !stages.length) {
-    containerEl.innerHTML = '<div class="card-sub" style="padding:28px 0;text-align:center;">暂无转化漏斗数据</div>';
+    containerEl.innerHTML = `<div class="card-sub" style="padding:28px 0;text-align:center;">${tr('暂无转化漏斗数据', 'No funnel data')}</div>`;
     return;
   }
   const palette = ['#0866FF', '#0284C7', '#0891B2', '#059669', '#D97706', '#6D28D9'];
@@ -582,7 +975,7 @@ export function renderFunnelChart(containerEl, stages) {
 
 export function renderBarList(el, rows, lblKey, valKey, color = '', onClick = null) {
   if (!rows || !rows.length) {
-    el.innerHTML = '<div class="card-sub" style="padding:12px 0;">暂无数据</div>';
+    el.innerHTML = `<div class="card-sub" style="padding:12px 0;">${tr('暂无数据', 'No data')}</div>`;
     return;
   }
   const mx = Math.max(1, ...rows.map((r) => Number(r[valKey] || 0)));
