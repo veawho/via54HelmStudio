@@ -97,28 +97,33 @@ export function brandQuery(brandId, sep = '?') {
 
 // --- Bilingual ZH / EN Runtime & Lossless Auto-i18n for Shell + All 7 Modules ---
 const LANG_KEY = 'v54_helm_lang';
+let _activeLangMem = '';
 
 export function getHelmLang() {
+  if (_activeLangMem) return _activeLangMem;
   try {
     const q = new URLSearchParams(window.location.search);
     const ql = (q.get('lang') || '').trim().toLowerCase();
     if (ql === 'en' || ql === 'en-us') {
+      _activeLangMem = 'en';
       localStorage.setItem(LANG_KEY, 'en');
       return 'en';
     }
     if (ql === 'zh' || ql === 'zh-cn') {
+      _activeLangMem = 'zh';
       localStorage.setItem(LANG_KEY, 'zh');
       return 'zh';
     }
     const h = window.location.hash || '';
     const hm = h.match(/(?:^|[#&])lang=(en|zh)/i);
     if (hm) {
-      const hl = hm[1].toLowerCase();
-      localStorage.setItem(LANG_KEY, hl);
-      return hl;
+      _activeLangMem = hm[1].toLowerCase();
+      localStorage.setItem(LANG_KEY, _activeLangMem);
+      return _activeLangMem;
     }
     const saved = (localStorage.getItem(LANG_KEY) || '').toLowerCase();
-    return saved.startsWith('en') ? 'en' : 'zh';
+    _activeLangMem = saved.startsWith('en') ? 'en' : 'zh';
+    return _activeLangMem;
   } catch {
     return 'zh';
   }
@@ -194,6 +199,15 @@ const MODULE_ZH_EN = [
   ['校准原因', 'Reason'],
   ['校准 ID', 'Cal ID'],
   ['归属团队', 'Platform Owner'],
+  ['ELM 路径适配', 'ELM Route Fit'],
+  ['LCM 动词具身度', 'LCM Linguistic Embodiment'],
+  ['加工流畅与因果', 'Processing Fluency & Causality'],
+  ['真感力 / 反 AI 腔', 'Real-Sense Authenticity / Anti-Slop'],
+  ['调节聚焦匹配', 'Regulatory Focus Fit'],
+  ['SPEACC 病毒激活', 'SPEACC Viral Activation'],
+  ['防御避害', 'Prevention'],
+  ['促进趋利', 'Promotion'],
+  ['真感力：', 'Authenticity: '],
   ['ELM 路径', 'ELM Route'],
   ['半衰期', 'Half-Life'],
   ['生效中', 'Active'],
@@ -422,7 +436,16 @@ export function applyAutoI18n(rootEl, lang = getHelmLang()) {
 
 export function setHelmLang(lang) {
   const norm = String(lang || '').toLowerCase().startsWith('en') ? 'en' : 'zh';
-  try { localStorage.setItem(LANG_KEY, norm); } catch {}
+  _activeLangMem = norm;
+  try {
+    localStorage.setItem(LANG_KEY, norm);
+    // Clean ?lang= from query string so subsequent reloads/clicks honor the new choice cleanly
+    if (window.location.search && /[?&]lang=/i.test(window.location.search)) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('lang');
+      history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+    }
+  } catch {}
   document.documentElement.lang = norm === 'en' ? 'en' : 'zh-CN';
   document.documentElement.setAttribute('data-lang', norm);
   window.dispatchEvent(new CustomEvent('via54:lang', { detail: { lang: norm } }));
