@@ -485,7 +485,7 @@ export function installModuleAutoI18n() {
     _autoI18nObserver = new MutationObserver(() => {
       if (_autoI18nApplying || !isEn()) return;
       clearTimeout(timer);
-      timer = setTimeout(() => applyAutoI18n(document.body, 'en'), 60);
+      timer = setTimeout(() => { if (isEn()) applyAutoI18n(document.body, 'en'); }, 60);
     });
     _autoI18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
