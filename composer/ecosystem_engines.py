@@ -31,7 +31,7 @@ def kb_search(query: str, limit: int = 6, kb_url: str = "") -> Dict[str, Any]:
         return {"ok": False, "error": "请输入检索关键词", "results": [], "kb_url": base}
     url = f"{base}/api/search?{urllib.parse.urlencode({'q': q, 'scope': 'all', 'limit': max(1, min(20, limit))})}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "via54OmniHub-Composer/1.1"})
+        req = urllib.request.Request(url, headers={"User-Agent": "via54Helm-Composer/1.1"})
         with _no_proxy_opener().open(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
         raw_results = data.get("results") or []
@@ -70,7 +70,7 @@ def kb_ingest_draft(title: str, body_md: str, tags: List[str], kb_url: str = "")
             "content": full_md,
             "markdown": full_md,
             "tags": tags,
-            "source": "via54OmniHub",
+            "source": "via54Helm",
         },
         ensure_ascii=False,
     ).encode("utf-8")
@@ -78,7 +78,7 @@ def kb_ingest_draft(title: str, body_md: str, tags: List[str], kb_url: str = "")
         req = urllib.request.Request(
             f"{base}/api/ingest",
             data=payload,
-            headers={"Content-Type": "application/json", "User-Agent": "via54OmniHub-Composer/1.1"},
+            headers={"Content-Type": "application/json", "User-Agent": "via54Helm-Composer/1.1"},
             method="POST",
         )
         with _no_proxy_opener().open(req, timeout=6) as resp:
@@ -329,7 +329,7 @@ def _fetch_pubmed_citations(q: str, limit: int, timeout: float = 3.5) -> List[Di
     esearch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?" + urllib.parse.urlencode(
         {"db": "pubmed", "term": q, "retmax": limit, "retmode": "json", "sort": "relevance"}
     )
-    req = urllib.request.Request(esearch_url, headers={"User-Agent": "via54ScholaBot-OmniHub/1.1 (mailto:research@via54.net)"})
+    req = urllib.request.Request(esearch_url, headers={"User-Agent": "via54ScholaBot-Helm/1.1 (mailto:research@via54.net)"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         sdata = json.loads(resp.read().decode("utf-8", errors="replace"))
     pmids = (sdata.get("esearchresult") or {}).get("idlist") or []
@@ -338,7 +338,7 @@ def _fetch_pubmed_citations(q: str, limit: int, timeout: float = 3.5) -> List[Di
     esum_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?" + urllib.parse.urlencode(
         {"db": "pubmed", "id": ",".join(pmids), "retmode": "json"}
     )
-    req2 = urllib.request.Request(esum_url, headers={"User-Agent": "via54ScholaBot-OmniHub/1.1 (mailto:research@via54.net)"})
+    req2 = urllib.request.Request(esum_url, headers={"User-Agent": "via54ScholaBot-Helm/1.1 (mailto:research@via54.net)"})
     with urllib.request.urlopen(req2, timeout=timeout) as resp2:
         sumdata = json.loads(resp2.read().decode("utf-8", errors="replace"))
     res_map = sumdata.get("result") or {}
@@ -382,7 +382,7 @@ def _fetch_pubmed_citations(q: str, limit: int, timeout: float = 3.5) -> List[Di
 
 def _fetch_openalex_citations(q: str, limit: int, timeout: float = 5.0) -> List[Dict[str, Any]]:
     url = f"https://api.openalex.org/works?{urllib.parse.urlencode({'search': q, 'per-page': limit, 'sort': 'relevance_score:desc'})}"
-    req = urllib.request.Request(url, headers={"User-Agent": "via54ScholaBot-OmniHub/1.1 (mailto:research@via54.net)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "via54ScholaBot-Helm/1.1 (mailto:research@via54.net)"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
     out: List[Dict[str, Any]] = []
@@ -461,7 +461,7 @@ def research_citations(query: str, limit: int = 5) -> Dict[str, Any]:
         source_used = "crossref"
         try:
             url = f"https://api.crossref.org/works?{urllib.parse.urlencode({'query': q, 'rows': limit})}"
-            req = urllib.request.Request(url, headers={"User-Agent": "via54ScholaBot-OmniHub/1.1 (mailto:research@via54.net)"})
+            req = urllib.request.Request(url, headers={"User-Agent": "via54ScholaBot-Helm/1.1 (mailto:research@via54.net)"})
             with urllib.request.urlopen(req, timeout=7) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="replace"))
             for item in (data.get("message") or {}).get("items") or []:

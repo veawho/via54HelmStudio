@@ -1,5 +1,5 @@
 /**
- * via54OmniHub v0.5 E-Commerce Seller Dashboard & Product Page Read-Only Extractor
+ * via54Helm v0.5 E-Commerce Seller Dashboard & Product Page Read-Only Extractor
  * Strictly reads visible DOM text on official seller dashboards upon user click.
  * Zero credential access, zero automated clicking, zero network interception.
  */

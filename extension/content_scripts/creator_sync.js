@@ -1,5 +1,5 @@
 /**
- * via54OmniHub Creator Center Visible Stats & Comment Extractor (Read-Only)
+ * via54Helm Creator Center Visible Stats & Comment Extractor (Read-Only)
  * Strictly reads visible DOM text on official creator dashboards upon user click.
  * Zero credential access, zero automated clicking, zero network interception.
  */

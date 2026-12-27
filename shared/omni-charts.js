@@ -1,4 +1,4 @@
-/* via54OmniHub Shared Chart, Ring, Donut & Theme Sync Utilities (Zero-CDN) */
+/* via54Helm Shared Chart, Ring, Donut & Theme Sync Utilities (Zero-CDN) */
 export const esc = (s) =>
   String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -231,8 +231,8 @@ const MODULE_ZH_EN = [
   ['历史快照', 'Archived'],
   ['标准词库', 'Standard Lexicon'],
   // M1 Composer / Studio
-  ['创作工坊与 14 端真机预览', 'Content Studio & 14-Platform Preview'],
-  ['创作与 14 端预览', 'Studio & 14-End Preview'],
+  ['创作工坊与 14 端真机预览', 'Content Studio & 14-End Preview'],
+  ['创作与 14 端预览', 'Content Studio'],
   ['一键生成 14 端变体', 'Generate 14 Variants'],
   ['一键改写', 'Auto-Rewrite'],
   ['广告法与 GEO 自检', 'Compliance & GEO Check'],
@@ -260,13 +260,13 @@ const MODULE_ZH_EN = [
   ['已发布', 'Published'],
   ['全部站点', 'All Sites'],
   // M4 Pulse Analytics
-  ['全域访客地图与 AI 爬虫', 'Global Visitor Map & AI Crawlers'],
-  ['社媒互动与评论监测', 'Social Engagement & Comments'],
-  ['全电商漏斗与 GMV', 'Omni E-Com Funnel & GMV'],
-  ['归因短链与二维码', 'Attribution Shortlinks & QR'],
-  ['外挂密钥、Webhook 与埋点', 'API Keys, Webhooks & Tracking'],
-  ['社媒自动采集与评论', 'Social Auto-Capture & Comments'],
-  ['访客地图与 AI 爬虫', 'Visitor Map & AI Crawlers'],
+  ['全域访客地图与 AI 爬虫', 'Visitors & AI Bots'],
+  ['社媒互动与评论监测', 'Social Engagement'],
+  ['全电商漏斗与 GMV', 'E-Com Funnel & GMV'],
+  ['归因短链与二维码', 'Shortlinks & QR'],
+  ['外挂密钥、Webhook 与埋点', 'Keys & Webhooks'],
+  ['社媒自动采集与评论', 'Social Auto-Sync'],
+  ['访客地图与 AI 爬虫', 'Visitors & AI Bots'],
   ['真实访客', 'Human Visits'],
   ['独立访客', 'Unique Visitors'],
   ['独立 IP', 'Unique IPs'],
@@ -284,12 +284,12 @@ const MODULE_ZH_EN = [
   ['监控商详', 'Tracked SKUs'],
   ['加购转化', 'Add-to-Cart'],
   // M5 GEO Lab
-  ['网页 SEO/GEO 与 SERP', 'Web SEO/GEO & SERP'],
-  ['38-Bot AI 爬虫矩阵', '38-Bot AI Crawler Matrix'],
-  ['26 引擎 AI 引用与衰减', '26-Engine AI Citations & Decay'],
-  ['AutoGEO 结构化改写', 'AutoGEO Structured Rewrite'],
-  ['商详 SEO/GEO 与 AI 雷达', 'Product SEO/GEO & AI Radar'],
-  ['竞品 AI 声量雷达', 'Competitor AI SoM Radar'],
+  ['网页 SEO/GEO 与 SERP', 'Web SEO & SERP'],
+  ['38-Bot AI 爬虫矩阵', '38-Bot AI Matrix'],
+  ['26 引擎 AI 引用与衰减', '26-Engine Citations'],
+  ['AutoGEO 结构化改写', 'AutoGEO Rewriter'],
+  ['商详 SEO/GEO 与 AI 雷达', 'Product SEO & GEO'],
+  ['竞品 AI 声量雷达', 'Competitor AI Radar'],
   ['一键实网探测', 'Run Live Probe'],
   ['开始体检', 'Run Audit'],
   ['开始改写', 'Run Rewrite'],
@@ -312,7 +312,7 @@ const MODULE_ZH_EN = [
   ['归因成交额', 'Attributed Revenue'],
   ['线索来源', 'Lead Source'],
   // M7 SocialROI Pro Bridge
-  ['ROI 预算与实盘精算', 'ROI Budget & Waterfall Engine'],
+  ['ROI 预算与实盘精算', 'ROI & Waterfall'],
   ['开始测算', 'Run Simulation'],
   ['只读精算', 'Read-Only Simulation'],
   ['口袋瀑布', 'Pocket Waterfall'],
@@ -324,7 +324,7 @@ const MODULE_ZH_EN = [
   ['Crest Wealth 投顾合规（示例）', 'Crest Wealth Advisory (Demo)'],
   ['Lumina 消费电子国内（示例）', 'Lumina Consumer Tech CN (Demo)'],
   ['ApexEquip 工业设备出海（示例）', 'ApexEquip Industrial B2B (Demo)'],
-  ['全部品牌空间', 'All Brand Workspaces'],
+  ['全部品牌空间', 'All Brands'],
   ['全部品牌', 'All Brands'],
   ['全部渠道', 'All Channels'],
   ['全部平台', 'All Platforms'],
@@ -392,23 +392,24 @@ export function translateZhToEn(raw) {
     });
   }
   if (!hasZh) return out;
-  for (const [zh, en] of MODULE_ZH_EN) {
-    if (out.includes(zh)) out = out.split(zh).join(en);
-  }
+  // Run count-noun regexes BEFORE single-word dictionary substitutions so "19 平台" -> "19 Channels" (never "19 Platform")
   out = out
-    .replace(/(\d+)\s*条/g, '$1 items')
-    .replace(/(\d+)\s*篇/g, '$1 items')
-    .replace(/(\d+)\s*个工具/g, '$1 tools')
-    .replace(/(\d+)\s*份/g, '$1 files')
+    .replace(/(\d+)\s*平台/g, '$1 Channels')
     .replace(/(\d+)\s*笔/g, '$1 deals')
     .replace(/(\d+)\s*款/g, '$1 SKUs')
-    .replace(/(\d+)\s*平台/g, '$1 platforms')
+    .replace(/(\d+)\s*个工具/g, '$1 tools')
+    .replace(/(\d+)\s*条/g, '$1 items')
+    .replace(/(\d+)\s*篇/g, '$1 items')
+    .replace(/(\d+)\s*份/g, '$1 files')
     .replace(/每\s*(\d+)d/g, 'Every $1d')
     .replace(/每\s*(\d+)\s*分钟/g, 'Every $1m')
     .replace(/剩\s*(\d+)d/g, '$1d left')
     .replace(/近\s*(\d+)\s*天/g, 'Last $1d')
     .replace(/锚定\s+/g, 'Anchored: ')
     .replace(/距上次校准\s*/g, 'Since calibration: ');
+  for (const [zh, en] of MODULE_ZH_EN) {
+    if (out.includes(zh)) out = out.split(zh).join(en);
+  }
   return out;
 }
 

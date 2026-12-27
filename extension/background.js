@@ -1,8 +1,8 @@
 /**
- * via54OmniHub v0.4 Background Zero-Click Auto-Sync Companion (Service Worker)
+ * via54Helm v0.4 Background Zero-Click Auto-Sync Companion (Service Worker)
  * - Runs on chrome.alarms every N minutes (default 15m) inside user's own local browser.
  * - Uses native browser credentials ("include") strictly on official creator studio read-only endpoints.
- * - NEVER reads, exports, or transmits any cookie/password; only pushes sanitized metrics & comments to via54OmniHub.
+ * - NEVER reads, exports, or transmits any cookie/password; only pushes sanitized metrics & comments to via54Helm.
  */
 const DEFAULT_CFG = {
   hub_base: "http://127.0.0.1:8100",
@@ -195,7 +195,7 @@ async function runBackgroundAutoSync() {
     }
   }
 
-  // Send companion heartbeat to via54OmniHub
+  // Send companion heartbeat to via54Helm
   try {
     await fetch(hbUrl, {
       method: "POST",

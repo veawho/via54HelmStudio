@@ -1,5 +1,5 @@
 /**
- * via54OmniHub L2 Safe Prefill Content Script
+ * via54Helm L2 Safe Prefill Content Script
  * Strictly pre-fills title & body in creator editors; NEVER auto-clicks the final Publish button
  * and NEVER reads or exfiltrates document.cookie / passwords.
  */

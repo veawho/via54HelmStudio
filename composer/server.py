@@ -992,7 +992,7 @@ def make_handler(app: ComposerApp):
                 return self._send_json(200, {"drafts_total": len(items), "platforms_supported": len(PLATFORM_SPECS), "latest_title": items[0]["title"] if items else None})
             if path == "/api/v1/cover/render.svg":
                 qs = parse_qs(urlparse(self.path).query)
-                title = (qs.get("title") or ["via54OmniHub 内容封面"])[0]
+                title = (qs.get("title") or ["via54Helm 内容封面"])[0]
                 subtitle = (qs.get("subtitle") or [""])[0]
                 aspect = (qs.get("aspect") or ["3:4"])[0]
                 theme = (qs.get("theme") or ["editorial"])[0]
@@ -1052,8 +1052,8 @@ def make_handler(app: ComposerApp):
                 cid = path[len("/api/v1/contents/") : -len("/history")].strip("/")
                 revs = app.list_revisions(cid)
                 return self._send_json(200, {"content_id": cid, "count": len(revs), "history": revs})
-            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-omnihub.svg", "/favicon.ico"):
-                asset = SHARED_DIR / ("via54-omnihub.svg" if path in ("/via54-omnihub.svg", "/favicon.ico") else path.lstrip("/"))
+            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-helm.svg", "/favicon.svg", "/favicon.ico"):
+                asset = SHARED_DIR / ("via54-helm.svg" if path in ("/via54-helm.svg", "/favicon.svg", "/favicon.ico") else path.lstrip("/"))
                 if asset.exists():
                     raw = asset.read_bytes()
                     ct = "text/css; charset=utf-8" if path.endswith(".css") else ("image/svg+xml; charset=utf-8" if asset.suffix == ".svg" else "application/javascript; charset=utf-8")

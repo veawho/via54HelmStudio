@@ -41,7 +41,7 @@ def wrap_cjk_lines(text: str, max_units: int, max_lines: int = 4) -> List[str]:
             units += u
     if buf and len(lines) < max_lines:
         lines.append(buf)
-    return lines or ["via54OmniHub"]
+    return lines or ["via54Helm"]
 
 
 def render_cover_svg(
@@ -50,7 +50,7 @@ def render_cover_svg(
     tags: List[str] | None = None,
     aspect: str = "3:4",
     theme: str = "editorial",
-    platform_label: str = "via54OmniHub",
+    platform_label: str = "via54Helm",
     show_safe_zone: bool = False,
 ) -> str:
     w, h = ASPECT_DIMENSIONS.get(aspect, (1280, 720))

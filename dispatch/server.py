@@ -300,7 +300,7 @@ class DispatchApp:
             "SELECT title, external_url, body_md FROM deliveries WHERE site_id=? AND status='published' ORDER BY updated_at DESC LIMIT 50",
             (site_id,),
         )
-        lines = [f"# {name}", "", f"> {desc or 'Official GEO-ready site connected via via54OmniHub'}", "", "## Published Articles"]
+        lines = [f"# {name}", "", f"> {desc or 'Official GEO-ready site connected via via54Helm'}", "", "## Published Articles"]
         for title, ext_url, body_md in cur.fetchall():
             first_line = next((l.strip() for l in body_md.splitlines() if l.strip() and not l.startswith("#")), "")[:120]
             lines.append(f"- [{title}]({ext_url or base_url}): {first_line}")
@@ -636,8 +636,8 @@ def make_handler(app: DispatchApp):
                 status_filter = qs_map.get("status", "")
                 items = app.list_tickets(status_filter, qs_brand)
                 return self._send_json(200, {"count": len(items), "tickets": items})
-            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-omnihub.svg", "/favicon.ico"):
-                asset = SHARED_DIR / ("via54-omnihub.svg" if path in ("/via54-omnihub.svg", "/favicon.ico") else path.lstrip("/"))
+            if path in ("/omni-ui.css", "/omni-charts.js", "/via54-helm.svg", "/favicon.svg", "/favicon.ico"):
+                asset = SHARED_DIR / ("via54-helm.svg" if path in ("/via54-helm.svg", "/favicon.svg", "/favicon.ico") else path.lstrip("/"))
                 if asset.exists():
                     raw = asset.read_bytes()
                     ct = "text/css; charset=utf-8" if path.endswith(".css") else ("image/svg+xml; charset=utf-8" if asset.suffix == ".svg" else "application/javascript; charset=utf-8")
