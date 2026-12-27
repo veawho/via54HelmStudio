@@ -46,6 +46,23 @@ export function renderSkeleton(el, rows = 3) {
   ).join('');
 }
 
+export const USD_FX_RATE = 7.20;
+
+export function currSymbol() {
+  return isEn() ? '$' : '¥';
+}
+
+export function toDisplayMoney(rmb) {
+  const n = Number(rmb || 0);
+  return isEn() ? n / USD_FX_RATE : n;
+}
+
+export function fmtMoney(rmb, decimals = 0) {
+  const v = toDisplayMoney(rmb);
+  const num = decimals > 0 ? Number(v.toFixed(decimals)) : Math.round(v);
+  return `${currSymbol()}${fmtNum(num)}`;
+}
+
 export function fmtAxisNum(n, prefix = '') {
   const v = Number(n || 0);
   const abs = Math.abs(v);
@@ -362,8 +379,19 @@ const MODULE_ZH_EN = [
 
 export function translateZhToEn(raw) {
   if (!raw || typeof raw !== 'string') return raw;
-  if (!/[\u4e00-\u9fff]/.test(raw)) return raw;
+  const hasZh = /[\u4e00-\u9fff]/.test(raw);
+  const hasYen = raw.includes('¥');
+  if (!hasZh && !hasYen) return raw;
   let out = raw;
+  // Convert inline ¥ amounts to USD ($) automatically in English mode
+  if (hasYen) {
+    out = out.replace(/¥\s*([\d,]+(?:\.\d+)?)/g, (_, numStr) => {
+      const val = Number(numStr.replace(/,/g, ''));
+      if (Number.isNaN(val)) return `$${numStr}`;
+      return `$${Math.round(val / USD_FX_RATE).toLocaleString('en-US')}`;
+    });
+  }
+  if (!hasZh) return out;
   for (const [zh, en] of MODULE_ZH_EN) {
     if (out.includes(zh)) out = out.split(zh).join(en);
   }
@@ -397,7 +425,7 @@ export function applyAutoI18n(rootEl, lang = getHelmLang()) {
       const cur = node.nodeValue || '';
       if (!cur.trim()) continue;
       if (lang === 'en') {
-        if (!_origTextMap.has(node) && /[\u4e00-\u9fff]/.test(cur)) {
+        if (!_origTextMap.has(node) && (/[\u4e00-\u9fff]/.test(cur) || cur.includes('¥'))) {
           _origTextMap.set(node, cur);
         }
         const src = _origTextMap.get(node) || cur;
@@ -677,8 +705,27 @@ export function renderLineChart(containerEl, series, lines, opts = {}) {
     return;
   }
 
-  // Optional weekly aggregation & cumulative mode
-  let data = series.map((d) => ({ ...d }));
+  // Auto-convert RMB (¥) series to USD ($) when English mode is active
+  const enMode = isEn();
+  const normLines = lines.map((l) => {
+    const isYen = l.prefix === '¥' || (!l.prefix && opts.prefix === '¥');
+    return {
+      ...l,
+      _isYen: isYen,
+      prefix: isYen ? (enMode ? '$' : '¥') : (l.prefix || ''),
+      label: enMode && l.label ? l.label.replace(/\(¥\)/g, '($)') : l.label,
+    };
+  });
+  let data = series.map((d) => {
+    const copy = { ...d };
+    if (enMode) {
+      for (const l of normLines) {
+        if (l._isYen && copy[l.key] != null) copy[l.key] = Math.round(Number(copy[l.key] || 0) / USD_FX_RATE);
+      }
+    }
+    return copy;
+  });
+  lines = normLines;
   if (opts.granularity === 'weekly' && data.length > 7) {
     const grouped = [];
     for (let i = 0; i < data.length; i += 7) {
@@ -714,7 +761,7 @@ export function renderLineChart(containerEl, series, lines, opts = {}) {
 
   const mode = opts.mode === 'bar' ? 'bar' : 'line';
   const scale = opts.scale === 'log' ? 'log' : (opts.scale === 'norm' ? 'norm' : 'linear');
-  const prefix = opts.prefix || '';
+  const prefix = (opts.prefix === '¥' && enMode) ? '$' : (opts.prefix || '');
   const w = 860, h = opts.height || 220, pl = 58, pr = 16, pt = 14, pb = 28;
   const plotW = w - pl - pr;
   const x = (i) => mode === 'bar'
@@ -863,12 +910,32 @@ export function renderBarChart(containerEl, rows, bars, opts = {}) {
     containerEl.innerHTML = `<div class="card-sub" style="padding:28px 0;text-align:center;">${tr('当前筛选维度暂无对比数据', 'No comparison data for selected filters')}</div>`;
     return;
   }
+  const enMode = isEn();
+  const normBars = bars.map((b) => {
+    const isYen = b.prefix === '¥' || (!b.prefix && opts.prefix === '¥');
+    return {
+      ...b,
+      _isYen: isYen,
+      prefix: isYen ? (enMode ? '$' : '¥') : (b.prefix || ''),
+      label: enMode && b.label ? b.label.replace(/\(¥\)/g, '($)') : b.label,
+    };
+  });
+  if (enMode && normBars.some((b) => b._isYen)) {
+    rows = rows.map((r) => {
+      const copy = { ...r };
+      for (const b of normBars) {
+        if (b._isYen && copy[b.key] != null) copy[b.key] = Math.round(Number(copy[b.key] || 0) / USD_FX_RATE);
+      }
+      return copy;
+    });
+  }
+  bars = normBars;
   const isDense = rows.length > 10;
   const isVeryDense = rows.length > 18;
   const w = 820, pl = 56, pr = 18, pt = 22, pb = isDense ? 76 : 42;
   const h = (opts.height || 235) + (isDense ? 32 : 0);
   const plotW = w - pl - pr;
-  const prefix = opts.prefix || '';
+  const prefix = (opts.prefix === '¥' && enMode) ? '$' : (opts.prefix || '');
   const suffix = opts.suffix || '';
   const hiddenKeys = opts._hiddenKeys instanceof Set ? opts._hiddenKeys : new Set();
   const activeBars = bars.filter((b) => !hiddenKeys.has(b.key));
@@ -969,26 +1036,30 @@ export function renderFunnelChart(containerEl, stages) {
   }
   const palette = ['#0866FF', '#0284C7', '#0891B2', '#059669', '#D97706', '#6D28D9'];
   const maxVal = Math.max(1, ...stages.map((s) => Number(s.value || 0)));
+  const enMode = isEn();
   const html = stages.map((st, idx) => {
-    const val = Number(st.value || 0);
+    const isYen = st.prefix === '¥';
+    const dispPrefix = isYen ? (enMode ? '$' : '¥') : (st.prefix || '');
+    const rawVal = Number(st.value || 0);
+    const val = (isYen && enMode) ? Math.round(rawVal / USD_FX_RATE) : rawVal;
     // Log-blended visual width so a 100,000 -> 15 -> 5 funnel still displays readable tapered bars!
-    const linPct = val / maxVal;
-    const logPct = val > 0 ? Math.log10(val + 1) / Math.log10(maxVal + 1) : 0;
-    const widthPct = val > 0 ? Math.max(16, Math.round((linPct * 0.4 + logPct * 0.6) * 100)) : 8;
+    const linPct = rawVal / maxVal;
+    const logPct = rawVal > 0 ? Math.log10(rawVal + 1) / Math.log10(maxVal + 1) : 0;
+    const widthPct = rawVal > 0 ? Math.max(16, Math.round((linPct * 0.4 + logPct * 0.6) * 100)) : 8;
     const baseIdx = typeof st.rate_base_idx === 'number' ? st.rate_base_idx : (idx - 1);
     const prev = idx > 0 && baseIdx >= 0 && baseIdx < stages.length ? Number(stages[baseIdx].value || 0) : 0;
-    const rawPct = idx > 0 && prev > 0 ? (val * 100) / prev : 0;
+    const rawPct = idx > 0 && prev > 0 ? (rawVal * 100) / prev : 0;
     const stepRate = idx > 0 && prev > 0 ? `${st.rate_prefix || ''}${Math.min(100, rawPct).toFixed(rawPct < 1 ? 2 : 1)}%` : '';
     const col = st.color || palette[idx % palette.length];
     return `<div style="display:grid;grid-template-columns:120px 1fr 126px;align-items:center;gap:10px;padding:5px 0;">
       <div style="font-size:12px;font-weight:600;color:var(--text);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(st.label)}">${esc(st.label)}</div>
       <div style="display:flex;justify-content:center;align-items:center;background:var(--surface-2);border-radius:8px;height:28px;padding:0 4px;">
-        <div style="width:${widthPct}%;height:20px;border-radius:6px;background:${col};opacity:${val > 0 ? '0.88' : '0.28'};transition:width .25s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;" title="${esc(st.label)}: ${fmtNum(val)}">
-          ${widthPct >= 26 ? esc(fmtAxisNum(val, st.prefix || '')) : ''}
+        <div style="width:${widthPct}%;height:20px;border-radius:6px;background:${col};opacity:${rawVal > 0 ? '0.88' : '0.28'};transition:width .25s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;" title="${esc(st.label)}: ${esc(dispPrefix)}${fmtNum(val)}">
+          ${widthPct >= 26 ? esc(fmtAxisNum(val, dispPrefix)) : ''}
         </div>
       </div>
       <div class="mono" style="font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;">
-        <strong>${esc(st.prefix || '')}${fmtNum(val)}</strong>
+        <strong>${esc(dispPrefix)}${fmtNum(val)}</strong>
         ${stepRate ? `<span class="badge neutral" style="font-size:10px;padding:1px 5px;">${stepRate}</span>` : ''}
       </div>
     </div>`;
