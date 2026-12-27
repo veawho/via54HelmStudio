@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>via54OmniHub 伴侣助手</title>
+  <style>
+    body { width:380px; margin:0; padding:14px; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#F6F7FA; color:#0F172A; font-size:12.5px; }
+    .head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .title { font-weight:800; font-size:14px; }
+    .badge { padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:700; }
+    .badge.ok { background:rgba(5,150,105,.12); color:#059669; }
+    .badge.warn { background:rgba(217,119,6,.12); color:#D97706; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; background:#E8EDF5; padding:3px; border-radius:9px; margin-bottom:10px; }
+    .tab { border:0; background:transparent; color:#475569; border-radius:6px; padding:6px; font-weight:700; cursor:pointer; font-size:11.5px; }
+    .tab.active { background:#fff; color:#0F172A; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .card { border:1px solid rgba(15,23,42,.08); border-radius:11px; padding:11px 12px; margin-bottom:8px; background:#fff; }
+    input, select { width:100%; box-sizing:border-box; margin:4px 0 8px; padding:7px 9px; border-radius:8px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; }
+    button.act { background:#0866FF; color:#fff; border:none; border-radius:8px; padding:7px 11px; cursor:pointer; font-size:12px; font-weight:600; }
+    button.ok { background:#059669; }
+    .plat-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(15,23,42,.06); font-size:12px; }
+    .plat-row:last-child { border-bottom:0; }
+    .grid-m { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:8px 0; text-align:center; }
+    .m-box { background:#F1F4F9; border-radius:8px; padding:6px 4px; }
+    .m-val { font-weight:800; font-size:14px; color:#0866FF; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div class="title">via54OmniHub 伴侣 v0.5</div>
+    <span class="badge ok">零密码 · 零云端 Cookie</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-auto">后台静默同步</button>
+    <button class="tab" id="tab-dispatch">发布接力</button>
+    <button class="tab" id="tab-page">单页与电商</button>
+  </div>
+
+  <div id="pane-auto">
+    <div class="card">
+      <label style="font-size:11px;font-weight:700;color:#475569;">via54OmniHub 后台地址（支持局域网 NAS 或本机）</label>
+      <input id="hubBase" placeholder="http://127.0.0.1:8100" />
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="autoSync" style="width:auto;margin:0;" checked /> 后台定时自动采集
+        </label>
+        <select id="intervalMin" style="width:100px;margin:0 0 0 auto;">
+          <option value="5">每 5 分钟</option>
+          <option value="15" selected>每 15 分钟</option>
+          <option value="30">每 30 分钟</option>
+          <option value="60">每 60 分钟</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="act" id="btn-save-cfg" style="flex:1;">保存设置</button>
+        <button class="act ok" id="btn-sync-now" style="flex:1;">立即全平台同步</button>
+      </div>
+      <div id="auto-msg" style="margin-top:6px;font-size:11.5px;color:#059669;"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+        <span>本机创作者后台连接状态</span>
+        <span id="last-run" style="font-size:11px;color:#64748B;font-weight:500;">—</span>
+      </div>
+      <div id="plat-status">正在读取状态…</div>
+    </div>
+  </div>
+
+  <div id="pane-dispatch" class="hidden">
+    <input id="pairToken" placeholder="可选：本机 X-Via54-Pair-Token" />
+    <div id="list">正在连接 Dispatch 服务…</div>
+  </div>
+
+  <div id="pane-page" class="hidden">
+    <div class="card">
+      <label style="font-size:11px;font-weight:700;color:#475569;">关联归因文章</label>
+      <select id="sync-cid"><option value="">自动匹配</option></select>
+      <button class="act" id="btn-extract" style="width:100%;margin-bottom:6px;">采集当前页面数据与评论</button>
+      <div id="extract-preview" style="font-size:11.5px;color:#64748B;">打开创作者后台页面后可手动采集当前可见数据与评论。</div>
+      <div id="metrics-grid" class="grid-m hidden">
+        <div class="m-box"><div>曝光</div><div class="m-val" id="m-views">0</div></div>
+        <div class="m-box"><div>点赞</div><div class="m-val" id="m-likes">0</div></div>
+        <div class="m-box"><div>收藏</div><div class="m-val" id="m-favs">0</div></div>
+        <div class="m-box"><div>评论</div><div class="m-val" id="m-cmts">0</div></div>
+      </div>
+      <button class="act ok hidden" id="btn-push-sync" style="width:100%;">同步到工作台并挖线索</button>
+      <div id="sync-status" style="margin-top:6px;font-size:11.5px;color:#059669;"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:6px;">电商卖家后台 &amp; 商品页 SEO/GEO 采集</div>
+      <div style="font-size:11px;color:#64748B;margin-bottom:8px;">支持生意参谋 / 京东商智 / 抖店罗盘 / 千帆 / Amazon Seller Central 及任意商详页。</div>
+      <div style="display:flex;gap:6px;">
+        <button class="act" id="btn-ecom-seller" style="flex:1;">同步卖家后台数据</button>
+        <button class="act ok" id="btn-ecom-audit" style="flex:1;">体检当前商品页</button>
+      </div>
+      <div id="ecom-status" style="margin-top:6px;font-size:11.5px;color:#059669;"></div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

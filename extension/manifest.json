@@ -1,0 +1,90 @@
+{
+  "manifest_version": 3,
+  "name": "via54Helm Relay 零密码发布、社媒与电商伴侣助手",
+  "version": "0.5.0",
+  "description": "Zero-password L2 prefill, social creator auto-sync & e-commerce seller/product SEO-GEO companion (zero cloud cookies).",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "host_permissions": [
+    "http://127.0.0.1:8100/*",
+    "http://127.0.0.1:8102/*",
+    "http://127.0.0.1:8103/*",
+    "http://127.0.0.1:8104/*",
+    "https://creator.xiaohongshu.com/*",
+    "https://creator.douyin.com/*",
+    "https://channels.weixin.qq.com/*",
+    "https://mp.weixin.qq.com/*",
+    "https://cp.kuaishou.com/*",
+    "https://member.bilibili.com/*",
+    "https://www.zhihu.com/*",
+    "https://api.juejin.cn/*",
+    "https://sycm.taobao.com/*",
+    "https://myseller.taobao.com/*",
+    "https://sz.jd.com/*",
+    "https://shop.jd.com/*",
+    "https://compass.jinritemai.com/*",
+    "https://fxg.jinritemai.com/*",
+    "https://ark.xiaohongshu.com/*",
+    "https://store.weixin.qq.com/*",
+    "https://mms.pinduoduo.com/*",
+    "https://sellercentral.amazon.com/*",
+    "https://seller.tiktokglobalshop.com/*",
+    "https://seller.shopee.cn/*",
+    "https://e.waimai.meituan.com/*",
+    "https://shangoue.meituan.com/*",
+    "https://yiyao.meituan.com/*",
+    "https://napos.ele.me/*",
+    "https://melody.shop.ele.me/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "via54Helm Relay 社媒与电商伴侣助手"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://creator.xiaohongshu.com/*",
+        "https://creator.douyin.com/*",
+        "https://channels.weixin.qq.com/*",
+        "https://mp.weixin.qq.com/*",
+        "https://cp.kuaishou.com/*",
+        "https://member.bilibili.com/*",
+        "https://zhuanlan.zhihu.com/*",
+        "https://www.zhihu.com/creator/*",
+        "https://juejin.cn/editor/*"
+      ],
+      "js": [
+        "content_scripts/prefill.js",
+        "content_scripts/creator_sync.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://sycm.taobao.com/*",
+        "https://myseller.taobao.com/*",
+        "https://sz.jd.com/*",
+        "https://shop.jd.com/*",
+        "https://compass.jinritemai.com/*",
+        "https://fxg.jinritemai.com/*",
+        "https://ark.xiaohongshu.com/*",
+        "https://store.weixin.qq.com/*",
+        "https://mms.pinduoduo.com/*",
+        "https://sellercentral.amazon.com/*",
+        "https://seller.tiktokglobalshop.com/*",
+        "https://seller.shopee.cn/*",
+        "https://e.waimai.meituan.com/*",
+        "https://shangoue.meituan.com/*",
+        "https://yiyao.meituan.com/*",
+        "https://napos.ele.me/*",
+        "https://melody.shop.ele.me/*"
+      ],
+      "js": [
+        "content_scripts/ecom_sync.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

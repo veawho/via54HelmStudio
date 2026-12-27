@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>创作与 14 端预览工坊 · Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./via54-omnihub.svg" />
+  <link rel="stylesheet" href="./omni-ui.css" />
+  <style>
+    body { height:100vh; overflow:hidden; }
+    .studio-grid { display:grid; grid-template-columns:1.15fr 0.85fr; height:100vh; }
+    .studio-pane { padding:18px 20px 36px; overflow-y:auto; }
+    .studio-pane.right { background:var(--surface-2); border-left:1px solid var(--line); }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .chip-btn { font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid var(--line-2); background:var(--surface); color:var(--text-2); cursor:pointer; font-family:inherit; }
+    .chip-btn.is-active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    [data-theme="dark"] .chip-btn.is-active { color:#07101F; }
+    .phone { width:330px; margin:12px auto; border:7px solid #1e293b; border-radius:28px; background:#fff; color:#0f172a; overflow:hidden; box-shadow:var(--shadow-lg); }
+    .phone.v916 { height:560px; background:#0f172a; color:#fff; position:relative; }
+    .safe-right { position:absolute; right:8px; bottom:100px; width:40px; display:flex; flex-direction:column; gap:10px; align-items:center; font-size:11px; background:rgba(15,23,42,.52); border:1px dashed rgba(255,255,255,.5); border-radius:9px; padding:10px 4px; }
+    .safe-bottom { position:absolute; left:12px; right:58px; bottom:14px; background:rgba(15,23,42,.65); border-radius:9px; padding:10px; font-size:12px; line-height:1.45; }
+    .variant-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .variant-card { background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px; }
+    textarea#body { min-height:220px; line-height:1.65; resize:vertical; }
+    @media (max-width: 980px) { body { height:auto; overflow:auto; } .studio-grid { grid-template-columns:1fr; height:auto; } }
+  </style>
+</head>
+<body>
+<div class="studio-grid">
+  <div class="studio-pane">
+    <div class="page-bar" style="margin-bottom:12px;">
+      <h2>创作工坊 Studio</h2>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="draft-list" style="width:210px;"></select>
+        <button class="btn sm" id="btn-new-draft">+ 新建</button>
+        <button class="btn danger sm" id="btn-del-draft">删除</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-row">
+        <label>标题</label>
+        <input id="title" type="text" value="2026 独立站 GEO 增长实测指南：11 天引用半衰期与全渠道归因" placeholder="输入核心标题" />
+      </div>
+
+      <div class="grid-2" style="margin-bottom:0;">
+        <div class="form-row">
+          <label>标签（逗号分隔）</label>
+          <input id="tags" type="text" value="GEO,独立站SEO,小红书运营,全渠道增长" />
+        </div>
+        <div class="form-row">
+          <label>落地页链接（自动附加 UTM）</label>
+          <input id="targetUrl" type="text" value="https://via54.net/guides/geo-growth" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label style="display:flex;justify-content:space-between;align-items:center;">
+          <span>正文（Markdown）</span>
+          <span class="mono" id="body-stats" style="font-weight:600;color:var(--text-3);font-size:11px;">0 字 · 约 1 分钟阅读 · Ctrl+S 保存</span>
+        </label>
+        <textarea id="body">本文基于 2026 年 14 个中外平台的实测对比，直接给出可落地的增长方案：将内容创作、多平台发布与数据统计拆分协同，可在 14 天内将 AI 搜索引擎推荐率提升 38%，并避免账号风控连坐。
+
+## 关键实测发现
+- 联网 AI 搜索引擎非常看重时效，发布第 7 天记忆留存约 64.3%，第 14 天降至 41.4%，因此建议每两周补充一次实测更新。
+- 参考 KDD 学术评测（https://arxiv.org/abs/2311.09735），开头直接给结论、配量化数据与对比表格的内容，更容易被大模型直接引用。
+
+## 执行建议
+1. 独立站自动生成站点地图和 AI 抓取目录（llms.txt）。
+2. 小红书、抖音、知乎等平台通过浏览器扩展预填草稿，人工确认后再点发布。</textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:8px;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+          <button class="btn primary" id="btn-save">保存（自动快照）</button>
+          <button class="btn ok" id="btn-to-dispatch">去多平台发布 →</button>
+          <button class="btn" id="btn-mcg-run" style="border-color:var(--accent);color:var(--accent);font-weight:700;">MCG 算法诊断</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn sm" id="btn-audit">合规/GEO</button>
+          <button class="btn sm" id="btn-variants">14 端变体</button>
+          <button class="btn sm" id="btn-rev-history">版本历史</button>
+          <button class="btn sm" id="btn-export-draft">⬇ 导出 MD</button>
+          <select id="cover-theme" style="width:auto;padding:4px 8px;font-size:11.5px;">
+            <option value="editorial">封面：商务深蓝</option>
+            <option value="warm">封面：暖红吸睛</option>
+            <option value="minimal">封面：极简白底</option>
+            <option value="cyber">封面：科技紫蓝</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- v2.2 内容合规审批流状态栏（草稿 -> 合规复核 -> 批准发布 / 退回） -->
+      <div id="approval-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;font-weight:700;color:var(--text-2);">内容审批流：</span>
+          <span class="badge neutral" id="approval-badge">草稿 (draft)</span>
+          <span class="card-sub" id="approval-note-view" style="margin:0;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <input id="approval-note-inp" type="text" placeholder="合规/主管批注（可选）" style="width:165px;padding:4px 8px;font-size:11.5px;" />
+          <button class="btn sm" data-appr="in_review">提交复核</button>
+          <button class="btn ok sm" data-appr="approved">批准发布</button>
+          <button class="btn danger sm" data-appr="rejected">退回</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="rev-history-card" class="card hidden"></div>
+    <div id="audit-card" class="card hidden"></div>
+    <div id="mcg-card" class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">via54-MCG Core v1.0 · 传播心理学 6 维 &amp; 2026 平台算法契合度</h3>
+          <div class="card-sub" id="mcg-sub">融合 LCM 动词具身 · SPEACC · 调节聚焦 · ELM 路径 · 真感力反 AI 腔 与 14 平台一手推荐机制</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <select id="mcg-focus" style="width:auto;padding:4px 8px;font-size:11.5px;">
+            <option value="">调节聚焦：自动识别品类</option>
+            <option value="prevention">防御避害（医药/金融/大额B2B）</option>
+            <option value="promotion">促进趋利（新品/消费/出海）</option>
+            <option value="balanced">双轨均衡</option>
+          </select>
+          <span class="badge info mono" id="mcg-score-badge">诊断中…</span>
+        </div>
+      </div>
+      <div id="mcg-body" class="card-sub">正在运行 MCG Core v1.0 实时分析…</div>
+    </div>
+    <div id="variants-card" class="card hidden"></div>
+
+    <!-- via54Lab 生态创作助手：ADIdeahub + via54Design + ScholaBot + via54-kb -->
+    <div class="card" id="eco-studio-card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">via54Lab 生态创作协同</h3>
+          <div class="card-sub">无缝融合 ADIdeahub 圈层炼金 · via54Design 视觉提示词 · ScholaBot 权威文献 · via54-kb 知识库</div>
+        </div>
+        <div class="mini-tabs" id="eco-tabs">
+          <button class="mini-tab is-active" data-eco="alchemy">ADIdeahub 炼金</button>
+          <button class="mini-tab" data-eco="visual">via54Design 提示词</button>
+          <button class="mini-tab" data-eco="media">实拍素材库</button>
+          <button class="mini-tab" data-eco="schola">ScholaBot 引证</button>
+          <button class="mini-tab" data-eco="kb">via54-kb 知识库</button>
+        </div>
+      </div>
+
+      <div id="eco-pane-alchemy">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <select id="eco-aud" style="width:210px;">
+            <option value="b2b">企业决策层 / B2B 老板</option>
+            <option value="genz">00 后 / 职场打工人</option>
+            <option value="women">独立女性 / 品质生活</option>
+            <option value="patient">医疗健康 / 患者与家属</option>
+            <option value="silver">银发经济 / 新老年</option>
+            <option value="pet">养宠家庭 / 毛孩子家长</option>
+            <option value="outdoor">山系青年 / 户外旷野</option>
+          </select>
+          <button class="btn primary sm" id="btn-run-alchemy">一键圈层标题炼金与脱水体检</button>
+        </div>
+        <div id="eco-alchemy-out" class="card-sub">选择目标受众圈层，基于「读音律动 / 意义颠覆 / 0.5 秒微物象」生成 5 组高点击标题与开篇钩子。</div>
+      </div>
+
+      <div id="eco-pane-visual" class="hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <select id="eco-vplat" style="width:185px;">
+            <option value="midjourney">Midjourney v6.1</option>
+            <option value="flux">Flux.1 Pro / Dev</option>
+            <option value="seedream">即梦 Seedream (中文)</option>
+            <option value="kling">可灵 Kling (视频)</option>
+            <option value="sora">Sora / Veo 3 (视频)</option>
+          </select>
+          <select id="eco-vnar" style="width:190px;">
+            <option value="editorial-showcase">商业编辑部大片</option>
+            <option value="three-act">经典三幕剧分镜</option>
+            <option value="micro-sensory">0.5 秒微感官共鸣</option>
+            <option value="problem-solution">前后对比实测</option>
+          </select>
+          <button class="btn primary sm" id="btn-run-visual">生成封面 / 视频提示词</button>
+        </div>
+        <div id="eco-visual-out" class="card-sub">自动读取当前文章标题与标签，生成适配 3:4 / 9:16 安全区的生图与视频分镜提示词。</div>
+      </div>
+
+      <div id="eco-pane-media" class="hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <select id="med-type" style="width:140px;font-size:12px;">
+            <option value="real_shot">真感实拍图</option>
+            <option value="product_spec">产品参数/包装图</option>
+            <option value="ai_gen">AI 辅助视觉图</option>
+          </select>
+          <input id="med-caption" type="text" placeholder="素材说明（如：实测功耗表实拍）" style="flex:1;min-width:160px;" />
+          <label class="btn primary sm" style="cursor:pointer;">+ 上传图片素材<input id="med-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.gif" style="display:none;" /></label>
+        </div>
+        <div id="med-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;"></div>
+      </div>
+
+      <div id="eco-pane-schola" class="hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <input id="eco-schola-q" type="text" style="flex:1;min-width:200px;" value="generative engine optimization" placeholder="输入英文或中文研究主题，如 GEO / acoustic noise cancellation / GLP-1" />
+          <button class="btn primary sm" id="btn-run-schola">检索 OpenAlex / Crossref 文献</button>
+        </div>
+        <div id="eco-schola-out" class="card-sub">免 Key 实时检索 peer-reviewed 论文与 DOI，点击一键插入正文显著拉升 KDD GEO-Bench 权威引用分。</div>
+      </div>
+
+      <div id="eco-pane-kb" class="hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <input id="eco-kb-q" type="text" style="flex:1;min-width:200px;" value="via54" placeholder="检索 NAS via54-kb 知识库素材（FTS5 全文）…" />
+          <button class="btn primary sm" id="btn-run-kb">检索知识库</button>
+          <button class="btn ok sm" id="btn-ingest-kb">归档当前成稿至 via54-kb</button>
+        </div>
+        <div id="eco-kb-out" class="card-sub">直连 NAS via54-kb 24×7 知识库，写作时一键引用历史实测数据，定稿一键沉淀入库。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-pane right">
+    <div class="card-head" style="margin-bottom:10px;">
+      <div>
+        <h3 class="card-title">14 平台原生排版与安全区预览</h3>
+        <div class="card-sub">实时检测标题截断、封面比例与遮挡区</div>
+      </div>
+    </div>
+    <div id="plat-chips" class="chips"></div>
+    <div class="card" style="padding:12px 14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:11.5px;font-weight:700;color:var(--text-2);">Google 搜索结果 (SERP) 实时预览</span>
+        <span class="mono" id="serp-char-badge" style="font-size:10.5px;color:var(--text-3);">--</span>
+      </div>
+      <div class="serp-box" id="studio-serp-box">
+        <div class="serp-url">https://via54.net/guides/geo-growth</div>
+        <div class="serp-title">标题实时预览</div>
+        <div class="serp-desc">输入正文后自动提取首段生成搜索摘要…</div>
+      </div>
+    </div>
+    <div id="preview-stage"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { esc, initThemeSync, initEmbeddedMode, getInitialBrandId, brandQuery, showToast } from './omni-charts.js';
+  let activeBrandId = getInitialBrandId();
+  initThemeSync((msg) => {
+    if (msg.brand_id && msg.brand_id !== activeBrandId) {
+      activeBrandId = msg.brand_id;
+      currentContentId = '';
+      loadDrafts('');
+    }
+  });
+  initEmbeddedMode();
+
+  let platforms = {};
+  let activePlatform = 'xiaohongshu';
+  let currentContentId = '';
+  let savedDrafts = [];
+
+  const getForm = () => ({
+    content_id: currentContentId || undefined,
+    brand_id: activeBrandId !== 'all' ? activeBrandId : '',
+    campaign_id: activeBrandId !== 'all' ? `cmp_${activeBrandId}` : 'cmp_default',
+    target_url: document.getElementById('targetUrl').value.trim(),
+    title: document.getElementById('title').value,
+    body_md: document.getElementById('body').value,
+    tags: document.getElementById('tags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean),
+  });
+
+  const renderApprovalState = (st = 'draft', note = '') => {
+    const b = document.getElementById('approval-badge');
+    const nv = document.getElementById('approval-note-view');
+    const map = { draft: ['neutral', '草稿 (draft)'], in_review: ['warn', '待合规复核'], approved: ['ok', '已批准可发布'], rejected: ['err', '已退回修改'] };
+    const [cls, lbl] = map[st] || map.draft;
+    if (b) { b.className = `badge ${cls}`; b.textContent = lbl; }
+    if (nv) nv.textContent = note ? `批注：${note}` : '';
+  };
+
+  const fillDraft = (d) => {
+    currentContentId = d.content_id;
+    document.getElementById('title').value = d.title || '';
+    document.getElementById('body').value = d.body_md || '';
+    document.getElementById('tags').value = (d.tags || []).join(',');
+    document.getElementById('targetUrl').value = d.target_url || '';
+    renderApprovalState(d.approval_status || 'draft', d.reviewer_note || '');
+    renderPreview();
+    runMcgAnalysis();
+  };
+
+  const loadDrafts = async (selectId = '') => {
+    const data = await fetch('./api/v1/contents' + brandQuery(activeBrandId)).then(r => r.json());
+    savedDrafts = data.contents || [];
+    const sel = document.getElementById('draft-list');
+    sel.innerHTML = '<option value="">新建空白草稿</option>' + savedDrafts.map(d =>
+      `<option value="${esc(d.content_id)}">${esc(d.title.slice(0, 32))}</option>`
+    ).join('');
+    if (selectId && savedDrafts.some(d => d.content_id === selectId)) {
+      sel.value = selectId;
+      currentContentId = selectId;
+    } else if (savedDrafts.length && !currentContentId) {
+      sel.value = savedDrafts[0].content_id;
+      fillDraft(savedDrafts[0]);
+    } else if (!savedDrafts.length) {
+      currentContentId = '';
+      sel.value = '';
+    }
+  };
+
+  const renderPreview = async () => {
+    const f = getForm();
+    const res = await fetch('./api/v1/preview/render', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...f, platform: activePlatform }),
+    }).then(r => r.json());
+
+    const coverTheme = document.getElementById('cover-theme').value;
+    const coverUrl = './api/v1/cover/render.svg?' + new URLSearchParams({
+      title: res.effective_title, aspect: res.aspect_ratio, theme: coverTheme,
+      platform: activePlatform, tags: res.effective_tags.join(','), safe: '1',
+    });
+
+    const titleBadge = res.title_truncated
+      ? `<span class="badge err">标题超限 ${res.title_length}/${res.title_limit}</span>`
+      : `<span class="badge ok">标题合规 ${res.title_length}/${res.title_limit}</span>`;
+    const modeBadge = res.tier === 'l2_browser_handoff'
+      ? '<span class="badge warn">L2 浏览器预填</span>'
+      : '<span class="badge info">L1 官方直发</span>';
+
+    let mockHtml = '';
+    if (res.preview_kind === 'xhs_card') {
+      mockHtml = `
+        <div class="phone">
+          <img src="${coverUrl}" alt="3:4 封面" style="width:100%;display:block;" />
+          <div style="padding:14px;">
+            <div style="font-weight:700;font-size:15px;line-height:1.4;">${esc(res.effective_title)}</div>
+            <div style="font-size:12.5px;color:#334155;margin-top:8px;white-space:pre-line;max-height:110px;overflow:hidden;">${esc(f.body_md.slice(0, 200))}</div>
+            <div style="color:#0866FF;font-size:12px;margin-top:8px;">${res.effective_tags.map(t => '#' + esc(t)).join(' ')}</div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:10px;"><a class="btn sm" href="${coverUrl}" download="cover-xiaohongshu.svg">下载 3:4 矢量封面</a></div>`;
+    } else if (res.preview_kind === 'vertical_916') {
+      mockHtml = `
+        <div class="phone v916">
+          <img src="${coverUrl}" alt="9:16 封面" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;opacity:0.9;" />
+          <div class="safe-right"><span>赞</span><span>评</span><span>藏</span><span>转</span></div>
+          <div class="safe-bottom"><strong>@官方账号</strong><br/>${esc(res.safe_zone_guide.caption_preview)}</div>
+        </div>
+        <div style="text-align:center;margin-top:10px;"><a class="btn sm" href="${coverUrl}" download="cover-${esc(activePlatform)}.svg">下载 9:16 竖屏封面</a></div>`;
+    } else if (res.preview_kind === 'wechat_phone') {
+      mockHtml = `
+        <div class="phone" style="max-height:540px;overflow-y:auto;">
+          <img src="${coverUrl}" alt="公众号头图" style="width:100%;display:block;" />
+          <div style="padding:16px;">
+            <h3 style="font-size:17px;margin:0 0 6px;line-height:1.4;">${esc(res.effective_title)}</h3>
+            <div style="font-size:11.5px;color:#64748b;margin-bottom:12px;">微信公众号 · 内联排版预览</div>
+            <div>${res.wechat_inline_html}</div>
+          </div>
+        </div>`;
+    } else if (res.preview_kind === 'x_thread') {
+      mockHtml = (res.thread_tweets || []).map(tw => `
+        <div class="card" style="margin-bottom:10px;">
+          <div class="card-sub" style="margin-bottom:4px;">X Thread 自动分条</div>
+          <div style="font-size:13px;white-space:pre-line;line-height:1.55;">${esc(tw)}</div>
+        </div>`).join('');
+    } else if (res.preview_kind === 'serp_geo') {
+      mockHtml = `
+        <div class="serp-box">
+          <div class="serp-url">${esc(res.utm_url || 'https://example.com/articles/...')}</div>
+          <div class="serp-title">${esc(res.effective_title)}</div>
+          <div class="serp-desc">${esc(res.serp_snippet)}…</div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px;">llms.txt 自动索引条目</div>
+          <div class="mono" style="font-size:12px;color:var(--text-2);background:var(--surface-2);padding:10px;border-radius:8px;">${esc(res.llms_txt_entry)}</div>
+        </div>`;
+    } else {
+      mockHtml = `
+        <div class="card">
+          <img src="${coverUrl}" alt="封面预览" style="width:100%;border-radius:10px;margin-bottom:10px;display:block;" />
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px;">${esc(res.effective_title)}</div>
+          <div style="font-size:13px;color:var(--text-2);white-space:pre-line;line-height:1.6;">${esc(f.body_md.slice(0, 360))}</div>
+          <div style="color:var(--accent);font-size:12px;margin-top:8px;">${res.effective_tags.map(t => '#' + esc(t)).join(' ')}</div>
+        </div>`;
+    }
+    document.getElementById('preview-stage').innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${titleBadge}${modeBadge}</div>${mockHtml}`;
+  };
+
+  const runMcgAnalysis = async () => {
+    const f = getForm();
+    const bodyEl = document.getElementById('mcg-body');
+    const badgeEl = document.getElementById('mcg-score-badge');
+    if (!bodyEl) return;
+    try {
+      const res = await fetch('./api/v1/mcg/analyze', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: f.title,
+          body_md: f.body_md,
+          tags: f.tags,
+          platform: activePlatform,
+          industry_focus: document.getElementById('mcg-focus')?.value || '',
+        }),
+      }).then(r => r.json());
+      const psych = res.psychology || {};
+      const dims = psych.dimensions || {};
+      const pfit = res.platform_fit || {};
+      const g26 = res.geo_2026 || {};
+      const comp = Number(res.mcg_composite || 0);
+      if (badgeEl) {
+        badgeEl.textContent = `MCG ${comp}/100 · v${res.algo_version || '1.0.0'}`;
+        badgeEl.className = `badge mono ${comp >= 78 ? 'ok' : (comp >= 60 ? 'info' : 'warn')}`;
+      }
+      const dimRows = Object.values(dims).map(d => {
+        const sc = Number(d.score || 0);
+        const col = sc >= 78 ? 'var(--green)' : (sc >= 58 ? 'var(--accent)' : 'var(--amber)');
+        return `<div class="pillar-row" style="margin-bottom:5px;">
+          <div style="font-size:11.5px;font-weight:600;">${esc(d.label || '')}</div>
+          <div class="pillar-track"><div class="pillar-fill" style="width:${sc}%;background:${col};"></div></div>
+          <div class="mono" style="text-align:right;font-size:11.5px;font-weight:700;color:${col};">${sc}</div>
+        </div>`;
+      }).join('');
+      const sigPills = Object.entries(pfit.signal_breakdown || {}).map(([k, v]) =>
+        `<span class="badge neutral mono" style="font-size:10.5px;">${esc(k)} ${v.score} (×${Math.round((v.weight || 0) * 100)}%)</span>`
+      ).join('');
+      const crossHtml = (res.cross_platform_fit || []).map(cf => {
+        const active = cf.platform === activePlatform;
+        return `<div style="border:1px solid ${active ? 'var(--accent)' : 'var(--line)'};background:${active ? 'var(--accent-soft)' : 'var(--surface-2)'};border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;">
+          <span style="font-size:11.5px;font-weight:${active ? 700 : 600};overflow:hidden;text-overflow:ellipsis;">${esc(cf.name.split(' ')[0])}</span>
+          <span class="mono" style="font-size:11.5px;font-weight:700;flex-shrink:0;color:${cf.score >= 75 ? 'var(--green)' : 'var(--text)'};">${cf.score} <span style="font-size:10px;color:var(--text-3);">${cf.half_life_days}d</span></span>
+        </div>`;
+      }).join('');
+      const slopHtml = (psych.slop_hits || []).length
+        ? `<div class="badge err" style="margin-top:6px;">检出 AI 模板腔：${esc((psych.slop_hits || []).join(' / '))}</div>`
+        : `<div class="badge ok" style="margin-top:6px;">真感力通过：未检出高频 AI 模板词 · 实测动词 ${ (psych.dav_hits || []).length } 个 · 量化锚点 ${psych.quant_facts_count || 0} 处</div>`;
+      const recHtml = (res.recommendations || []).length
+        ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">${res.recommendations.map(r => `<div style="font-size:11.5px;color:var(--text-2);background:var(--surface-2);border-left:3px solid var(--amber);padding:5px 8px;border-radius:4px;">• ${esc(r)}</div>`).join('')}</div>`
+        : '';
+
+      bodyEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px;">
+          <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;"><div style="font-size:10.5px;color:var(--text-3);">MCG 综合分</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--accent);">${comp}</div></div>
+          <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;"><div style="font-size:10.5px;color:var(--text-3);">心理学 6 维</div><div class="mono" style="font-size:18px;font-weight:800;">${psych.psych_score || 0}</div></div>
+          <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;"><div style="font-size:10.5px;color:var(--text-3);">${esc(pfit.platform_name || activePlatform)} 契合</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--green);">${pfit.fit_score || 0}</div></div>
+          <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;"><div style="font-size:10.5px;color:var(--text-3);">2026 实证 GEO</div><div class="mono" style="font-size:18px;font-weight:800;">${g26.geo_2026_score || 0}</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:12px;">
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-2);margin-bottom:6px;">传播心理学 6 维神经认知雷达</div>
+            ${dimRows}
+            ${slopHtml}
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--text-2);margin-bottom:6px;">${esc(pfit.platform_name || '')} · 2026 一手算法机制 (${pfit.half_life_days || 11}d 半衰期)</div>
+            <div style="font-size:11px;color:var(--text-3);margin-bottom:4px;">${esc(pfit.owner || '')} · ${esc(pfit.paper_ref || '')}</div>
+            <div style="font-size:11.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;line-height:1.5;margin-bottom:7px;">${esc(pfit.key_rule || '')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">${sigPills}</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:4px;">6 平台实时契合度对比</div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">${crossHtml}</div>
+          </div>
+        </div>
+        ${recHtml}
+      `;
+    } catch (e) {
+      bodyEl.innerHTML = `<span class="badge warn">MCG 诊断暂不可用: ${esc(String(e))}</span>`;
+    }
+  };
+
+  const runAudit = async () => {
+    const f = getForm();
+    const checkPlatforms = [...new Set([activePlatform, 'independent_site', 'xiaohongshu', 'x'])];
+    const res = await fetch('./api/v1/audit/preflight', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...f, platforms: checkPlatforms }),
+    }).then(r => r.json());
+    const card = document.getElementById('audit-card');
+    card.classList.remove('hidden');
+    const rows = (res.issues || []).map(i => `
+      <div class="bar-item" style="background:${i.severity === 'error' ? 'var(--red-soft)' : 'var(--amber-soft)'};color:${i.severity === 'error' ? 'var(--red)' : 'var(--amber)'};">
+        <span>${esc(i.message)}</span>
+        <span class="badge ${i.severity === 'error' ? 'err' : 'warn'}">${i.severity === 'error' ? '拦截' : '建议'}</span>
+      </div>
+    `).join('') || '<div class="badge ok">未发现广告法或字数违规</div>';
+    card.innerHTML = `
+      <div class="card-head">
+        <h3 class="card-title">发布前体检报告</h3>
+        <div style="display:flex;gap:6px;">
+          <span class="badge ${res.passed ? 'ok' : 'err'}">${res.passed ? '合规通过' : '存在拦截项'}</span>
+          <span class="badge info mono">GEO ${res.geo_citability_score}/100</span>
+        </div>
+      </div>
+      <div class="bar-list">${rows}</div>
+    `;
+  };
+
+  const genVariants = async () => {
+    const f = getForm();
+    const res = await fetch('./api/v1/variants/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f),
+    }).then(r => r.json());
+    const card = document.getElementById('variants-card');
+    card.classList.remove('hidden');
+    const items = Object.values(res.variants || {});
+    card.innerHTML = `
+      <div class="card-head"><h3 class="card-title">14 平台专属变体（${items.length}）</h3></div>
+      <div class="variant-grid">
+        ${items.map((v, idx) => `
+          <div class="variant-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <strong style="font-size:12.5px;">${esc(v.platform_name)}</strong>
+              <button class="btn sm" data-copy="${idx}">复制</button>
+            </div>
+            <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">${esc(v.title)}</div>
+            <div style="font-size:11.5px;color:var(--text-2);white-space:pre-line;max-height:76px;overflow:hidden;">${esc(v.body)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    card.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.onclick = () => {
+        const v = items[Number(btn.dataset.copy)];
+        navigator.clipboard?.writeText(`${v.title}\n\n${v.body}`);
+        showToast(`已复制 ${v.platform_name} 文案`);
+      };
+    });
+  };
+
+  const saveDraft = async () => {
+    const f = getForm();
+    const res = await fetch('./api/v1/contents', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...f, platforms: [...new Set([activePlatform, 'independent_site'])] }),
+    }).then(r => r.json());
+    if (res.content_id) { currentContentId = res.content_id; await loadDrafts(res.content_id); }
+    return res;
+  };
+
+  const boot = async () => {
+    const data = await fetch('./api/v1/platforms').then(r => r.json());
+    platforms = data.platforms || {};
+    const chips = document.getElementById('plat-chips');
+    for (const [key, spec] of Object.entries(platforms)) {
+      const el = document.createElement('button');
+      el.className = 'chip-btn' + (key === activePlatform ? ' is-active' : '');
+      el.textContent = spec.name;
+      el.onclick = () => {
+        activePlatform = key;
+        chips.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('is-active'));
+        el.classList.add('is-active');
+        renderPreview();
+        runMcgAnalysis();
+      };
+      chips.appendChild(el);
+    }
+    await loadDrafts();
+    renderPreview();
+    runMcgAnalysis();
+  };
+
+  document.getElementById('draft-list').onchange = (e) => {
+    const found = savedDrafts.find(d => d.content_id === e.target.value);
+    if (found) fillDraft(found); else currentContentId = '';
+  };
+  document.getElementById('btn-new-draft').onclick = () => {
+    currentContentId = ''; document.getElementById('draft-list').value = '';
+    document.getElementById('title').value = ''; document.getElementById('tags').value = '';
+    document.getElementById('body').value = ''; document.getElementById('title').focus();
+    renderPreview();
+  };
+  document.getElementById('btn-del-draft').onclick = async () => {
+    if (!currentContentId || !confirm('确定删除当前草稿？')) return;
+    await fetch(`./api/v1/contents/${currentContentId}`, { method: 'DELETE' });
+    currentContentId = ''; await loadDrafts(); showToast('已删除草稿');
+  };
+  ['title', 'body', 'tags', 'targetUrl', 'cover-theme'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderPreview);
+    document.getElementById(id).addEventListener('change', renderPreview);
+  });
+  document.getElementById('btn-audit').onclick = runAudit;
+  document.getElementById('btn-mcg-run')?.addEventListener('click', () => { runMcgAnalysis(); showToast('MCG 心理学与 2026 平台算法诊断已更新'); });
+  document.getElementById('mcg-focus')?.addEventListener('change', runMcgAnalysis);
+  document.getElementById('btn-variants').onclick = genVariants;
+  document.getElementById('btn-save').onclick = async () => {
+    const r = await saveDraft();
+    showToast(r.error ? `保存失败：${r.error}` : '草稿已保存并同步总览');
+  };
+  document.getElementById('btn-to-dispatch').onclick = async () => {
+    const r = await saveDraft();
+    if (r.error) return showToast(r.error);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'VIA54_OPEN_DISPATCH', content_id: r.content_id }, '*');
+    } else {
+      showToast(`已保存 ${r.content_id}`);
+    }
+  };
+
+  // --- via54Lab Ecosystem Assistants + Shared Media Library + Approval Workflow ---
+  document.querySelectorAll('#approval-bar [data-appr]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!currentContentId) {
+        const saved = await saveDraft();
+        if (!saved.content_id) return showToast('请先填写标题并保存草稿');
+      }
+      const note = document.getElementById('approval-note-inp')?.value.trim() || '';
+      const r = await fetch(`./api/v1/contents/${encodeURIComponent(currentContentId)}/approval`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: btn.dataset.appr, note }),
+      }).then(x => x.json());
+      if (r.error) return showToast(r.error);
+      renderApprovalState(r.approval_status, r.reviewer_note);
+      showToast(`审批状态已更新为：${r.approval_status}`);
+      loadDrafts(currentContentId);
+    };
+  });
+
+  async function loadMediaLibrary() {
+    const grid = document.getElementById('med-grid');
+    if (!grid) return;
+    const d = await fetch('./api/v1/media' + brandQuery(activeBrandId)).then(r => r.json());
+    const items = d.assets || [];
+    const typeLbl = { real_shot: '实拍真感', product_spec: '参数包装', ai_gen: 'AI视觉' };
+    grid.innerHTML = items.map(m => `
+      <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2);">
+        <img src="${esc(m.url)}" alt="${esc(m.caption)}" style="width:100%;height:88px;object-fit:cover;display:block;background:#0f172a11;" />
+        <div style="padding:6px 8px;">
+          <div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(m.caption)}">${esc(m.caption)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:4px;">
+            <span class="badge ${m.asset_type==='real_shot'?'ok':'neutral'}" style="font-size:9.5px;padding:1px 5px;">${typeLbl[m.asset_type]||m.asset_type}</span>
+            <div style="display:flex;gap:3px;">
+              <button class="btn sm" style="padding:2px 6px;font-size:10px;" data-ins-med="${esc(m.url)}" data-cap="${esc(m.caption)}">插图</button>
+              <button class="btn danger sm" style="padding:2px 6px;font-size:10px;" data-del-med="${esc(m.asset_id)}">删</button>
+            </div>
+          </div>
+        </div>
+      </div>`).join('') || '<div class="card-sub" style="grid-column:1/-1;padding:10px 0;">当前品牌空间暂无实拍素材，点击右上角上传真实实拍图提升 2026 真感力权重。</div>';
+    grid.querySelectorAll('[data-ins-med]').forEach(b => {
+      b.onclick = () => {
+        const el = document.getElementById('body');
+        el.value = el.value.trimEnd() + `\n\n![${b.dataset.cap || '实拍图'}](${b.dataset.insMed})`;
+        renderPreview();
+        showToast('已将实拍素材插入正文');
+      };
+    });
+    grid.querySelectorAll('[data-del-med]').forEach(b => {
+      b.onclick = async () => {
+        await fetch(`./api/v1/media/${encodeURIComponent(b.dataset.delMed)}`, { method: 'DELETE' });
+        showToast('已删除素材');
+        loadMediaLibrary();
+      };
+    });
+  }
+
+  document.getElementById('med-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const r = await fetch('./api/v1/media/upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          brand_id: activeBrandId !== 'all' ? activeBrandId : '',
+          filename: file.name,
+          data_b64: reader.result,
+          asset_type: document.getElementById('med-type')?.value || 'real_shot',
+          caption: document.getElementById('med-caption')?.value.trim() || file.name,
+        }),
+      }).then(x => x.json());
+      if (r.error) return showToast('上传失败：' + r.error);
+      document.getElementById('med-caption').value = '';
+      e.target.value = '';
+      showToast(`已上传素材：${r.filename}`);
+      loadMediaLibrary();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.querySelectorAll('#eco-tabs button').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.eco;
+      document.querySelectorAll('#eco-tabs button').forEach(b => b.classList.toggle('is-active', b === btn));
+      ['alchemy', 'visual', 'media', 'schola', 'kb'].forEach(id => {
+        document.getElementById('eco-pane-' + id).classList.toggle('hidden', id !== k);
+      });
+      if (k === 'media') loadMediaLibrary();
+    };
+  });
+
+  document.getElementById('btn-run-alchemy').onclick = async () => {
+    const f = getForm();
+    const out = document.getElementById('eco-alchemy-out');
+    out.textContent = '正在执行 ADIdeahub 圈层炼金与脱水体检…';
+    const r = await fetch('./api/v1/creative/alchemy', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: f.title, body_md: f.body_md, audience: document.getElementById('eco-aud').value }),
+    }).then(x => x.json());
+    const cp = r.copy_polisher || {};
+    const diagHtml = (cp.diagnoses || []).map(d => `<div style="font-size:12px;color:var(--text-2);">• ${esc(d)}</div>`).join('');
+    const candHtml = (r.candidates || []).map((c, idx) => `
+      <div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
+          <span class="badge info">${esc(c.axiom)}</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn sm" data-use-h="${idx}">采用此标题</button>
+            <button class="btn sm" data-use-hook="${idx}">插入开篇钩子</button>
+          </div>
+        </div>
+        <div style="font-weight:700;font-size:13px;color:var(--text);">${esc(c.headline)}</div>
+        <div style="font-size:12px;color:var(--text-2);margin-top:4px;">${esc(c.opening_hook)}</div>
+      </div>`).join('');
+    out.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+      <span class="badge ${cp.score_5 >= 4 ? 'ok' : 'warn'} mono">脱水健康度 ${cp.score_5 || 5}/5</span>
+      <span class="card-sub">圈层：${esc(r.audience_name || '')}</span>
+    </div>${diagHtml}${candHtml}`;
+    out.querySelectorAll('[data-use-h]').forEach(b => {
+      b.onclick = () => {
+        document.getElementById('title').value = r.candidates[Number(b.dataset.useH)].headline;
+        renderPreview();
+        showToast('已替换为炼金标题');
+      };
+    });
+    out.querySelectorAll('[data-use-hook]').forEach(b => {
+      b.onclick = () => {
+        const el = document.getElementById('body');
+        el.value = r.candidates[Number(b.dataset.useHook)].opening_hook + '\n\n' + el.value;
+        renderPreview();
+        showToast('已将开篇钩子插入正文顶部');
+      };
+    });
+  };
+
+  document.getElementById('btn-run-visual').onclick = async () => {
+    const f = getForm();
+    const spec = platforms[activePlatform] || {};
+    const r = await fetch('./api/v1/visual/prompt', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: f.title, tags: f.tags,
+        platform: document.getElementById('eco-vplat').value,
+        aspect: spec.aspect || '3:4',
+        narrative: document.getElementById('eco-vnar').value,
+      }),
+    }).then(x => x.json());
+    const out = document.getElementById('eco-visual-out');
+    const beats = (r.cn_breakdown?.storyboard_beats || []).map(b => `<div style="font-size:12px;color:var(--text-2);">• ${esc(b)}</div>`).join('');
+    out.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <span class="badge info">${esc(r.platform_name)} · ${esc(r.aspect)} · ${esc(r.narrative_name)}</span>
+        <button class="btn sm primary" id="btn-copy-vp">复制提示词</button>
+      </div>
+      <textarea rows="4" class="mono" readonly style="margin-bottom:8px;">${esc(r.prompt || '')}</textarea>
+      <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px;">安全区：${esc(r.cn_breakdown?.safe_zone || '')}</div>
+      ${beats}
+    `;
+    document.getElementById('btn-copy-vp').onclick = () => {
+      navigator.clipboard?.writeText(r.prompt || '');
+      showToast('已复制视觉提示词');
+    };
+  };
+
+  document.getElementById('btn-run-schola').onclick = async () => {
+    const q = document.getElementById('eco-schola-q').value.trim();
+    const out = document.getElementById('eco-schola-out');
+    if (!q) return showToast('请输入研究关键词');
+    out.textContent = '正在实网检索 OpenAlex / Crossref 学术文献…';
+    const r = await fetch(`./api/v1/citations/research?q=${encodeURIComponent(q)}&limit=5`).then(x => x.json());
+    if (!r.ok || !(r.citations || []).length) {
+      out.innerHTML = `<span class="badge warn">${esc(r.error || '未检索到文献')}</span>`;
+      return;
+    }
+    out.innerHTML = `<div class="card-sub" style="margin-bottom:6px;">来源：${esc(r.source)} · 返回 ${r.count} 篇高引论文</div>` +
+      r.citations.map((c, idx) => `
+        <div style="border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface-2);margin-top:6px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:12.5px;color:var(--text);">${esc(c.title)}</div>
+            <div class="card-sub">${esc(c.authors)} · ${esc(c.year)} · ${esc(c.venue)} · 被引 ${c.cited_by_count}</div>
+          </div>
+          <button class="btn sm" data-ins-cite="${idx}">插入引文</button>
+        </div>`).join('');
+    out.querySelectorAll('[data-ins-cite]').forEach(b => {
+      b.onclick = () => {
+        const c = r.citations[Number(b.dataset.insCite)];
+        const el = document.getElementById('body');
+        el.value = el.value.trimEnd() + '\n\n' + c.markdown_snippet;
+        renderPreview();
+        showToast('已将权威 DOI 引文插入正文（可重新运行 GEO 体检查看加分）');
+      };
+    });
+  };
+
+  document.getElementById('btn-run-kb').onclick = async () => {
+    const q = document.getElementById('eco-kb-q').value.trim();
+    const out = document.getElementById('eco-kb-out');
+    if (!q) return showToast('请输入知识库关键词');
+    out.textContent = '正在检索 NAS via54-kb 知识库…';
+    const r = await fetch(`./api/v1/ecosystem/kb/search?q=${encodeURIComponent(q)}&limit=5`).then(x => x.json());
+    if (!r.ok) {
+      out.innerHTML = `<span class="badge warn">${esc(r.error || 'via54-kb 未连接')}</span>`;
+      return;
+    }
+    const items = r.results || [];
+    out.innerHTML = `<div class="card-sub" style="margin-bottom:6px;">via54-kb 命中 ${r.total || items.length} 条记录</div>` +
+      (items.length ? items.map((it, idx) => `
+        <div style="border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface-2);margin-top:6px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:12.5px;color:var(--text);">${esc(it.title)}</div>
+            <div class="card-sub">${esc(it.snippet || it.rel_path)}</div>
+          </div>
+          <button class="btn sm" data-ins-kb="${idx}">插入素材</button>
+        </div>`).join('') : '<div class="card-sub">未找到匹配笔记</div>');
+    out.querySelectorAll('[data-ins-kb]').forEach(b => {
+      b.onclick = () => {
+        const it = items[Number(b.dataset.insKb)];
+        const el = document.getElementById('body');
+        el.value = el.value.trimEnd() + `\n\n> [via54-kb 参考：${it.title}] ${it.snippet || it.rel_path}`;
+        renderPreview();
+        showToast('已从 via54-kb 插入参考素材');
+      };
+    });
+  };
+
+  document.getElementById('btn-ingest-kb').onclick = async () => {
+    const f = getForm();
+    if (!f.title.trim()) return showToast('请先填写标题');
+    const r = await fetch('./api/v1/ecosystem/kb/ingest', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: f.title, body_md: f.body_md, tags: f.tags }),
+    }).then(x => x.json());
+    showToast(r.ok ? '已成功归档至 NAS via54-kb 知识库' : ('归档失败：' + (r.error || '未知错误')));
+  };
+
+  const updateBodyStats = () => {
+    const txt = (document.getElementById('body')?.value || '').trim();
+    const chars = txt.replace(/\s+/g, '').length;
+    const mins = Math.max(1, Math.round(chars / 380));
+    const el = document.getElementById('body-stats');
+    if (el) el.textContent = `${chars} 字 · 约 ${mins} 分钟阅读 · Ctrl+S 保存`;
+    const serp = document.getElementById('studio-serp-box');
+    const titleVal = (document.getElementById('title')?.value || '').trim() || '(未填写标题)';
+    const urlVal = (document.getElementById('targetUrl')?.value || '').trim() || 'https://via54.net/articles/draft';
+    const firstPara = txt.split(/\n+/).map(l => l.replace(/^[#>*\-\s]+/, '').trim()).find(Boolean) || '输入正文后自动生成搜索结果描述…';
+    if (serp) {
+      serp.innerHTML = `<div class="serp-url">${esc(urlVal)}</div><div class="serp-title">${esc(titleVal.slice(0, 65))}</div><div class="serp-desc">${esc(firstPara.slice(0, 155))}</div>`;
+    }
+    const sb = document.getElementById('serp-char-badge');
+    if (sb) sb.textContent = `Title ${titleVal.length}/60 · Desc ${Math.min(155, firstPara.length)}/155`;
+  };
+  document.getElementById('body')?.addEventListener('input', updateBodyStats);
+  document.getElementById('title')?.addEventListener('input', updateBodyStats);
+  document.getElementById('targetUrl')?.addEventListener('input', updateBodyStats);
+
+  document.getElementById('btn-rev-history')?.addEventListener('click', async () => {
+    const card = document.getElementById('rev-history-card');
+    if (!currentContentId) { showToast('请先保存或选择一篇已保存草稿'); return; }
+    const d = await fetch(`./api/v1/contents/${encodeURIComponent(currentContentId)}/history`).then(r => r.json());
+    const revs = d.history || [];
+    card.classList.remove('hidden');
+    card.innerHTML = `
+      <div class="card-head">
+        <div><h3 class="card-title">草稿自动版本历史 (${revs.length} 个快照)</h3><div class="card-sub mono">${esc(currentContentId)}</div></div>
+        <button class="btn sm" id="btn-close-rev">关闭</button>
+      </div>
+      ${revs.length ? revs.map(r => `
+        <div class="bar-item" style="background:var(--surface-2);margin-bottom:6px;">
+          <div style="min-width:0;">
+            <b style="font-size:12.5px;">${esc(r.title.slice(0, 42))}</b>
+            <div class="card-sub mono">${esc(r.rev_id)} · ${esc(String(r.saved_at||'').slice(0,19).replace('T',' '))} · ${r.chars} 字</div>
+          </div>
+          <button class="btn sm primary" data-restore-rev="${esc(r.rev_id)}">恢复此版本</button>
+        </div>`).join('') : '<div class="card-sub">暂无历史快照（点击「保存（自动快照）」后自动生成）</div>'}`;
+    card.querySelector('#btn-close-rev').onclick = () => card.classList.add('hidden');
+    card.querySelectorAll('[data-restore-rev]').forEach(b => {
+      b.onclick = async () => {
+        const res = await fetch(`./api/v1/contents/${encodeURIComponent(currentContentId)}/restore`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rev_id: b.dataset.restoreRev }),
+        }).then(x => x.json());
+        if (res.error) { showToast('恢复失败: ' + res.error); return; }
+        await loadDrafts(currentContentId);
+        const found = savedDrafts.find(x => x.content_id === currentContentId);
+        if (found) fillDraft(found);
+        updateBodyStats();
+        card.classList.add('hidden');
+        showToast('已恢复版本 ' + b.dataset.restoreRev);
+      };
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      document.getElementById('btn-save')?.click();
+    }
+  });
+  document.getElementById('btn-export-draft')?.addEventListener('click', () => {
+    const t = document.getElementById('title').value.trim() || 'untitled';
+    const tags = document.getElementById('tags').value.trim();
+    const b = document.getElementById('body').value;
+    const md = `# ${t}\n\n${tags ? `> Tags: ${tags}\n\n` : ''}${b}\n`;
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${t.slice(0, 32).replace(/[\\/:*?"<>|]/g, '_')}.md`;
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast('已导出 Markdown 母本');
+  });
+  updateBodyStats();
+
+  boot().then(updateBodyStats);
+</script>
+</body>
+</html>

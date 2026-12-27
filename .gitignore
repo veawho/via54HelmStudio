@@ -1,0 +1,27 @@
+# Runtime & private data (NEVER commit!)
+data/
+logs/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.tar.gz
+secrets.json
+llm_config.json
+.env
+.env.*
+
+# Build & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+bin/
+dist/
+build/
+*.exe
+*.out
+.DS_Store
+Thumbs.db
