@@ -1,7 +1,7 @@
 # via54HelmStudio — 纬舵创作与全平台分发套件
 
 <!-- via54Lab-tagline:start -->
-> **写一篇稿子，发十四个平台，手都不用换。**
+> **写一篇底稿，适配十四个平台，一次发完。**
 >
 > *Write once. Publish fourteen ways.*
 <!-- via54Lab-tagline:end -->
