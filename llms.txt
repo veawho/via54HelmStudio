@@ -1,0 +1,18 @@
+# via54HelmStudio
+
+> via54Helm 生态的内容生产与分发产品线：Markdown 母本 → 14 平台像素级预览与变体 → 21 天排期直发，配合 Chrome 零云端接力扩展。
+
+## 核心文档
+- [README.md](README.md)：产品线定位、包含组件与独立启动方式
+- [CLAUDE.md](CLAUDE.md)：仓库工程约定
+
+## 关键文件路径
+- `studio_ctl.py`：产品线启动器（`--only composer,dispatch`）
+- `composer/`：Markdown 母本、14 平台预览、变体改写、素材库、合规审批、广告法/GEO/MCG 诊断
+- `dispatch/`：L1 独立站与官方 API 直发、L2 浏览器接力、21 天排期日历
+- `extension/`：Chrome MV3 零云端密码/Cookie 接力扩展
+- `shared/`：与生态共享的模块
+- `tests/`：测试
+- `pyproject.toml`：依赖与打包定义
+- `Dockerfile`：容器构建
+- `NOTICE` / `LICENSE`：第三方声明与许可

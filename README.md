@@ -1,4 +1,23 @@
+<!-- via54-gh-hero:start -->
 # via54HelmStudio — 纬舵创作与全平台分发套件
+
+> via54Helm 生态的内容生产与分发产品线：Markdown 写一次，14 平台原生预览与像素级变体一键生成、排期直发，并可在 Chrome 内零云端接手登录态。
+
+**核心能力**
+
+- `composer/`（:8101）：Markdown 母本、14 平台原生预览与真机封面、一键 14 端变体改写（BYOK 大模型或确定性规则）、实拍素材库、内容合规审批流、广告法/GEO/MCG 诊断
+- `dispatch/`（:8102）：L1 独立站（`llms.txt` + `sitemap`）与官方 API 直发、L2 浏览器接力工单、21 天排期日历 + `↻D11` AI 半衰期刷新提醒
+- `extension/`：Chrome MV3 零云端密码/Cookie 接力扩展，预填正文并回采创作者/卖家后台数据
+
+**快速开始**
+
+```bash
+pip install -e .
+python studio_ctl.py --only composer,dispatch
+```
+
+文档索引：[llms.txt](./llms.txt) · 完整说明见下方原有章节。
+<!-- via54-gh-hero:end -->
 
 <!-- via54Lab-tagline:start -->
 > **写一篇底稿，适配十四个平台，一次发完。**
