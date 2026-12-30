@@ -1,3 +1,5 @@
+> **[Merged into `via54Helm` Monorepo (2026-12-30)]** 本仓已并入 [`via54Helm/services/studio/`](../via54Helm/services/studio/)，直接复用 `via54Helm/design-system/` 单一 `omni-*` 与 `mcg_client.py` 资产源。本仓保留只读过渡备份。
+
 <!-- via54-gh-hero:start -->
 # via54HelmStudio — 纬舵创作与全平台分发套件
 
