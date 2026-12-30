@@ -437,6 +437,7 @@ const MODULE_ZH_EN = [
   ['预算金额', 'Campaign Budget'],
   // Common UI terms & brands
   ['Acme Health 国内医药+O2O（示例）', 'Acme Health CN Pharma+O2O (Demo)'],
+  ['via54Lab 真实自营（Live 实时抓取）', 'via54Lab Live Telemetry (Auto-Crawled)'],
   ['NovaEV 全球出海（示例）', 'NovaEV Global Export (Demo)'],
   ['Crest Wealth 投顾合规（示例）', 'Crest Wealth Advisory (Demo)'],
   ['Lumina 消费电子国内（示例）', 'Lumina Consumer Tech CN (Demo)'],
