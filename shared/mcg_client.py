@@ -19,18 +19,24 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-ALGO_VERSION = "open-baseline-1.0"
+ALGO_VERSION = "open-baseline-1.1"
 CALIBRATED_AT = "open-core-stub"
 
 PLATFORM_ALGO_PROFILES: Dict[str, Dict[str, Any]] = {
-    "independent_site": {"name": "Independent Site / Blog", "tier": "open_baseline"},
-    "xiaohongshu": {"name": "Xiaohongshu", "tier": "open_baseline"},
-    "douyin": {"name": "Douyin", "tier": "open_baseline"},
-    "bilibili": {"name": "Bilibili", "tier": "open_baseline"},
-    "wechat_oa": {"name": "WeChat OA", "tier": "open_baseline"},
-    "youtube": {"name": "YouTube", "tier": "open_baseline"},
-    "reddit": {"name": "Reddit", "tier": "open_baseline"},
-    "x": {"name": "X", "tier": "open_baseline"},
+    "independent_site": {"name": "Independent Site / Blog", "article_format": "SSR Deep Blog / GEO Pillar", "tier": "open_baseline"},
+    "xiaohongshu": {"name": "Xiaohongshu", "article_format": "3:4 Graphic Note", "tier": "open_baseline"},
+    "douyin": {"name": "Douyin", "article_format": "Graphic Carousel / Short Script", "tier": "open_baseline"},
+    "kuaishou": {"name": "Kuaishou", "article_format": "Kuaishou Multi-Card Note", "tier": "open_baseline"},
+    "wechat_oa": {"name": "WeChat OA", "article_format": "WeChat Long Article", "tier": "open_baseline"},
+    "wechat_channels": {"name": "WeChat Channels", "article_format": "Social Feed Graphic / Short", "tier": "open_baseline"},
+    "bilibili": {"name": "Bilibili", "article_format": "Bilibili Column / Review Script", "tier": "open_baseline"},
+    "zhihu": {"name": "Zhihu", "article_format": "Expert Answer / Column", "tier": "open_baseline"},
+    "juejin": {"name": "Juejin", "article_format": "Developer Benchmark Article", "tier": "open_baseline"},
+    "tiktok": {"name": "TikTok", "article_format": "Photo Mode Carousel / Search Caption", "tier": "open_baseline"},
+    "x": {"name": "X (Twitter)", "article_format": "X Articles / Thread (Link-in-Reply)", "tier": "open_baseline"},
+    "facebook": {"name": "Facebook", "article_format": "Native Long Post (Link-in-Comments)", "tier": "open_baseline"},
+    "youtube": {"name": "YouTube", "article_format": "Long-Form Script / Community Post", "tier": "open_baseline"},
+    "reddit": {"name": "Reddit", "article_format": "Community Long Post (Anti-Shill)", "tier": "open_baseline"},
 }
 
 _LOCAL_MCG_MOD = None
@@ -86,7 +92,7 @@ def compute_weights_sha256() -> str:
     priv = _load_optional_private_sibling()
     if priv is not None:
         return priv.compute_weights_sha256()
-    return hashlib.sha256(b"via54-open-baseline-1.0").hexdigest()[:16]
+    return hashlib.sha256(b"via54-open-baseline-1.1").hexdigest()[:16]
 
 
 def evaluate_content_mcg(
