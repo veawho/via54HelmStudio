@@ -351,12 +351,49 @@
             <div>${res.wechat_inline_html}</div>
           </div>
         </div>`;
-    } else if (res.preview_kind === 'x_thread') {
-      mockHtml = (res.thread_tweets || []).map(tw => `
-        <div class="card" style="margin-bottom:10px;">
-          <div class="card-sub" style="margin-bottom:4px;">X Thread 自动分条</div>
-          <div style="font-size:13px;white-space:pre-line;line-height:1.55;">${esc(tw)}</div>
+    } else if (res.preview_kind === 'kuaishou_cards' || res.preview_kind === 'tiktok_photo_mode') {
+      const isTT = res.preview_kind === 'tiktok_photo_mode';
+      const cardsHtml = (res.carousel_cards || []).map(c => `
+        <div style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:5px;font-size:12px;line-height:1.45;">
+          <span class="badge info mono" style="font-size:10px;margin-right:5px;">${isTT ? 'Slide ' + c.index : '卡 ' + c.index}</span>${esc(c.text)}
         </div>`).join('');
+      const warnTag = res.has_url_warning
+        ? `<div class="badge err" style="margin-bottom:8px;">⚠ 检出正文含外部 URL：${esc(res.link_policy || '')}</div>`
+        : `<div class="badge ok" style="margin-bottom:8px;">✓ ${esc(res.link_policy || '原生合规')}</div>`;
+      mockHtml = `
+        <div class="phone">
+          <img src="${coverUrl}" alt="3:4 图文首卡封面" style="width:100%;display:block;" />
+          <div style="padding:12px 14px;">
+            <div style="font-weight:700;font-size:14.5px;line-height:1.4;margin-bottom:6px;">${esc(res.effective_title)}</div>
+            ${warnTag}
+            ${cardsHtml}
+            <div style="color:#0866FF;font-size:11.5px;margin-top:6px;">${res.effective_tags.map(t => '#' + esc(t)).join(' ')}</div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:10px;"><a class="btn sm" href="${coverUrl}" download="cover-${esc(activePlatform)}.svg">下载 3:4 滑卡封面</a></div>`;
+    } else if (res.preview_kind === 'facebook_native') {
+      const warnTag = res.has_url_warning
+        ? `<div class="badge err" style="margin-bottom:8px;">⚠ 正文含外链将触发 Meta 链接卡片降权 (-12)，下方已自动拆至首条评论</div>`
+        : `<div class="badge ok" style="margin-bottom:8px;">✓ 主帖零外链卡片（Link-in-Comments 合规）</div>`;
+      mockHtml = `
+        <div class="card">
+          ${warnTag}
+          <img src="${coverUrl}" alt="Facebook 配图" style="width:100%;border-radius:10px;margin-bottom:10px;display:block;" />
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px;">${esc(res.effective_title)}</div>
+          <div style="font-size:13px;color:var(--text-2);white-space:pre-line;line-height:1.6;max-height:180px;overflow-y:auto;">${esc(res.native_main_post || f.body_md.slice(0, 360))}</div>
+          <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--accent-soft);border:1px dashed var(--accent);font-size:12px;">
+            <strong>首条评论放链接 (Link-in-Comments)：</strong><div class="mono" style="margin-top:3px;word-break:break-all;">${esc(res.link_in_comments || '')}</div>
+          </div>
+        </div>`;
+    } else if (res.preview_kind === 'x_thread') {
+      mockHtml = (res.thread_tweets || []).map(tw => {
+        const isReply = tw.startsWith('[1st Reply');
+        return `
+        <div class="card" style="margin-bottom:10px;${isReply ? 'border-color:var(--accent);background:var(--accent-soft);' : ''}">
+          <div class="card-sub" style="margin-bottom:4px;">${isReply ? '首条回复放链接 (Link-in-Reply)' : 'X Thread 自动分条（主帖零外链）'}</div>
+          <div style="font-size:13px;white-space:pre-line;line-height:1.55;">${esc(tw)}</div>
+        </div>`;
+      }).join('');
     } else if (res.preview_kind === 'serp_geo') {
       mockHtml = `
         <div class="serp-box">
@@ -469,7 +506,7 @@
           const nextP = btn.getAttribute('data-mcg-plat');
           if (nextP && nextP !== activePlatform) {
             activePlatform = nextP;
-            document.querySelectorAll('#plat-tabs .tab-btn').forEach(tb => tb.classList.toggle('is-active', tb.dataset.platform === activePlatform));
+            document.querySelectorAll('#plat-chips .chip-btn').forEach(tb => tb.classList.toggle('is-active', tb.dataset.platform === activePlatform));
             renderPreview();
             runMcgAnalysis();
           }
@@ -482,7 +519,7 @@
 
   const runAudit = async () => {
     const f = getForm();
-    const checkPlatforms = [...new Set([activePlatform, 'independent_site', 'xiaohongshu', 'x'])];
+    const checkPlatforms = [...new Set([activePlatform, 'independent_site', 'xiaohongshu', 'kuaishou', 'tiktok', 'x', 'facebook'])];
     const res = await fetch('./api/v1/audit/preflight', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...f, platforms: checkPlatforms }),
@@ -520,12 +557,14 @@
       <div class="variant-grid">
         ${items.map((v, idx) => `
           <div class="variant-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:4px;">
               <strong style="font-size:12.5px;">${esc(v.platform_name)}</strong>
               <button class="btn sm" data-copy="${idx}">复制</button>
             </div>
+            ${v.article_format ? `<div class="badge neutral" style="font-size:10px;margin-bottom:4px;">${esc(v.article_format)}</div>` : ''}
             <div style="font-weight:700;font-size:12.5px;margin-bottom:4px;">${esc(v.title)}</div>
-            <div style="font-size:11.5px;color:var(--text-2);white-space:pre-line;max-height:76px;overflow:hidden;">${esc(v.body)}</div>
+            <div style="font-size:11.5px;color:var(--text-2);white-space:pre-line;max-height:92px;overflow-y:auto;">${esc(v.body)}</div>
+            ${v.algo_tip ? `<div style="font-size:10.5px;color:var(--accent);margin-top:5px;">⚡ ${esc(v.algo_tip)}</div>` : ''}
           </div>
         `).join('')}
       </div>
@@ -556,6 +595,7 @@
     for (const [key, spec] of Object.entries(platforms)) {
       const el = document.createElement('button');
       el.className = 'chip-btn' + (key === activePlatform ? ' is-active' : '');
+      el.dataset.platform = key;
       el.textContent = spec.name;
       el.onclick = () => {
         activePlatform = key;

@@ -30,6 +30,33 @@ class TestVia54HelmStudioStandalone(unittest.TestCase):
                 )
                 self.assertIn("xiaohongshu", v)
                 self.assertIn("zhihu", v)
+
+                # Verify 2026 article variants, previews & preflight rules for Kuaishou, TikTok, X, Facebook
+                v4 = variant_engine.generate_all_platform_variants(
+                    "We audited 72 pages and fixed AI crawler blocks in 2026",
+                    "We tested 72 pages and cut WAF errors from 8.1% to 0%.\n- 23.6% of sites block AI bots\n- Answer-First tables boost extraction 4x\n- Read full report: https://via54.net/guide\n- Save this checklist",
+                    ["GEO", "SEO", "AISearch", "Benchmark"],
+                    composer_server.PLATFORM_SPECS,
+                    ["kuaishou", "tiktok", "x", "facebook"],
+                    use_llm=False,
+                )
+                self.assertIn("1st Reply", v4["x"]["body"])
+                self.assertNotIn("https://", v4["x"]["body"].split("--- 1st Reply:")[0])
+                self.assertIn("Link in comments:", v4["facebook"]["body"])
+                self.assertNotIn("https://", v4["facebook"]["body"].split("Link in comments:")[0])
+                self.assertIn("Slide 1:", v4["tiktok"]["body"])
+                self.assertNotIn("https://", v4["tiktok"]["body"])
+                self.assertIn("第1卡", v4["kuaishou"]["body"])
+                self.assertNotIn("https://", v4["kuaishou"]["body"])
+
+                audit = composer_server.run_preflight_audit(
+                    "AI Search Audit",
+                    "Check full report at https://via54.net/guide and 加微信 vx123",
+                    ["GEO"],
+                    ["x", "facebook", "tiktok", "kuaishou"],
+                )
+                scopes = {i["scope"] for i in audit["issues"]}
+                self.assertTrue({"x", "facebook", "tiktok", "kuaishou"}.issubset(scopes))
             finally:
                 app.conn.close()
 

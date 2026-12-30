@@ -95,16 +95,18 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "kuaishou": {
         "name": "快手",
-        "group": "cn_video",
-        "aspect": "9:16",
-        "title_max": 30,
-        "body_max": 500,
+        "article_format": "快手图文笔记 / 多卡滑卡长文",
+        "group": "cn_social",
+        "aspect": "3:4",
+        "title_max": 28,
+        "body_max": 2000,
         "tag_max": 5,
-        "preview_kind": "vertical_916",
+        "preview_kind": "kuaishou_cards",
         "tier": "l2_browser_handoff",
     },
     "bilibili": {
         "name": "B站 (Bilibili)",
+        "article_format": "B站专栏长文 / 硬核测评稿",
         "group": "cn_video",
         "aspect": "16:9",
         "title_max": 80,
@@ -115,16 +117,18 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "tiktok": {
         "name": "TikTok",
-        "group": "global_video",
-        "aspect": "9:16",
-        "title_max": 90,
+        "article_format": "Photo Mode 图文滑卡 / Search SEO Caption",
+        "group": "global_social",
+        "aspect": "3:4",
+        "title_max": 70,
         "body_max": 2200,
         "tag_max": 8,
-        "preview_kind": "vertical_916",
+        "preview_kind": "tiktok_photo_mode",
         "tier": "l1_official_api",
     },
     "youtube": {
         "name": "YouTube",
+        "article_format": "YouTube 深度口播稿 / 社区长帖",
         "group": "global_video",
         "aspect": "16:9",
         "title_max": 100,
@@ -135,19 +139,21 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "facebook": {
         "name": "Facebook",
+        "article_format": "原生长帖 / 多图图文 / Group 深度帖 (Link-in-Comments)",
         "group": "global_social",
         "aspect": "1.91:1",
-        "title_max": 120,
+        "title_max": 75,
         "body_max": 63206,
         "tag_max": 5,
-        "preview_kind": "social_feed",
+        "preview_kind": "facebook_native",
         "tier": "l1_official_api",
     },
     "x": {
         "name": "X (Twitter)",
+        "article_format": "X Articles 长文 / Threads 串推 (Link-in-Reply)",
         "group": "global_social",
         "aspect": "16:9",
-        "title_max": 140,
+        "title_max": 110,
         "body_max": 280,
         "tag_max": 3,
         "preview_kind": "x_thread",
@@ -365,8 +371,14 @@ def markdown_to_inline_wechat_html(md: str) -> str:
     return "\n".join(blocks)
 
 
-def split_x_thread(title: str, body: str, tags: List[str]) -> List[str]:
-    clean = re.sub(r"[#*_`]+", "", body).strip()
+def split_x_thread(title: str, body: str, tags: List[str], utm_url: str = "") -> List[str]:
+    urls = list(dict.fromkeys(re.findall(r"https?://[^\s)\]>\"']+", body or "", re.I)))
+    if utm_url and utm_url not in urls:
+        urls.insert(0, utm_url)
+    # Strip external URLs out of main tweets so X Heavy Ranker / Grok does not apply -14 outbound-link demotion
+    main_clean = re.sub(r"\[([^\]]+)\]\(https?://[^)]+\)", r"\1", body or "")
+    main_clean = re.sub(r"https?://[^\s)\]>\"']+", "", main_clean)
+    clean = re.sub(r"[#*_`]+", "", main_clean).strip()
     paragraphs = [p.strip() for p in re.split(r"\n+", clean) if p.strip()]
     tag_str = " ".join(f"#{t.lstrip('#')}" for t in tags[:2])
     chunks: List[str] = []
@@ -397,7 +409,10 @@ def split_x_thread(title: str, body: str, tags: List[str]) -> List[str]:
         else:
             chunks.append(tag_str)
     total = len(chunks)
-    return [f"[{i+1}/{total}] {c}" for i, c in enumerate(chunks)]
+    out = [f"[{i+1}/{total}] {c}" for i, c in enumerate(chunks)]
+    if urls:
+        out.append(f"[1st Reply · Link-in-Reply 规避主帖 -14 外链降权]\nFull guide & source: {urls[0]}")
+    return out
 
 
 def build_utm_url(target_url: str, platform: str, campaign_id: str, content_id: str) -> str:
@@ -459,6 +474,40 @@ def run_preflight_audit(
                     "severity": "warn",
                     "scope": "reddit",
                     "message": "Reddit 社区对硬广词极度敏感，建议改写为客观技术复盘/案例口吻",
+                }
+            )
+        main_part = re.split(r"(?im)^\s*(?:---\s*)?(?:1st\s*reply|reply\s*1|首条评论|评论区外链|link\s+in\s+(?:comments?|reply))[:：\s]", body_md, maxsplit=1)[0]
+        has_url_main = bool(re.search(r"https?://|www\.[a-z0-9-]+\.[a-z]{2,}", main_part, re.I))
+        if p == "x" and has_url_main:
+            issues.append(
+                {
+                    "severity": "warn",
+                    "scope": "x",
+                    "message": "X (Twitter) 2026 Grok/Heavy Ranker 对主帖外链强降权 (-14)：请将链接移至首条 Reply (Link-in-Reply) 或改发原生 X Articles",
+                }
+            )
+        if p == "facebook" and has_url_main:
+            issues.append(
+                {
+                    "severity": "warn",
+                    "scope": "facebook",
+                    "message": "Facebook/Meta WHALE 算法对主帖外链卡片强降权 (-12)：请将完整图文干货留在主帖，链接改放首条评论 (Link-in-Comments)",
+                }
+            )
+        if p == "tiktok" and has_url_main:
+            issues.append(
+                {
+                    "severity": "warn",
+                    "scope": "tiktok",
+                    "message": "TikTok Photo Mode / Caption 中的裸露 URL 不可点击且削弱推荐权重 (-8)：请移除正文链接改用 Link-in-Bio 或置顶评论",
+                }
+            )
+        if p == "kuaishou" and (has_url_main or re.search(r"(?:加微|加v|vx|wx|威信|微信联系|私聊领|公众号搜索|微信号)", main_part, re.I)):
+            issues.append(
+                {
+                    "severity": "warn",
+                    "scope": "kuaishou",
+                    "message": "快手图文 OneRec-V2 严打正文外链与微信硬导流 (-10)：请移除正文导流词并改由置顶评论或主页简介承接",
                 }
             )
 
@@ -538,6 +587,9 @@ def run_preflight_audit(
             "psych_score": mcg_res["psychology"]["psych_score"],
             "real_sense_score": mcg_res["psychology"]["dimensions"]["real_sense_authenticity"]["score"],
             "platform_fit_score": mcg_res["platform_fit"]["fit_score"],
+            "article_format": mcg_res["platform_fit"].get("article_format", ""),
+            "article_rule_delta": mcg_res["platform_fit"].get("article_rule_delta", 0),
+            "article_rules": mcg_res["platform_fit"].get("article_rules", []),
             "geo_2026_score": mcg_res["geo_2026"]["geo_2026_score"],
             "slop_hits": mcg_res["psychology"]["slop_hits"],
             "recommendations": mcg_res["recommendations"],
@@ -578,7 +630,22 @@ def render_platform_preview(payload: Dict[str, Any]) -> Dict[str, Any]:
     if platform == "wechat_oa":
         result["wechat_inline_html"] = markdown_to_inline_wechat_html(body_md)
     elif platform == "x":
-        result["thread_tweets"] = split_x_thread(title, body_md, effective_tags)
+        result["thread_tweets"] = split_x_thread(title, body_md, effective_tags, utm_url=utm_url)
+    elif platform in ("kuaishou", "tiktok"):
+        clean_no_url = re.sub(r"https?://[^\s)\]>\"']+", "", body_md)
+        raw_blocks = [re.sub(r"^[#\-*•\d\.\)、\s]+", "", p).strip() for p in re.split(r"\n+", clean_no_url) if len(p.strip()) >= 6]
+        slides = raw_blocks[:6] if len(raw_blocks) >= 3 else [effective_title, clean_no_url[:140] or "核心实测痛点与数据对照", "收藏备用 · 评论区互动"]
+        result["carousel_cards"] = [{"index": i + 1, "text": s[:150]} for i, s in enumerate(slides)]
+        result["link_policy"] = "Link-in-Bio / 置顶评论承接（正文零裸链）" if platform == "tiktok" else "置顶评论 / 主页简介承接（严禁正文硬导流）"
+        result["has_url_warning"] = bool(re.search(r"https?://", body_md, re.I))
+    elif platform == "facebook":
+        urls = list(dict.fromkeys(re.findall(r"https?://[^\s)\]>\"']+", body_md, re.I)))
+        if utm_url and utm_url not in urls:
+            urls.insert(0, utm_url)
+        native_main = re.sub(r"https?://[^\s)\]>\"']+", "", body_md).strip()
+        result["native_main_post"] = native_main[:900]
+        result["link_in_comments"] = urls[0] if urls else "(首条评论粘贴文章链接，规避 Meta 外链卡片 -12 降权)"
+        result["has_url_warning"] = bool(re.search(r"https?://", body_md, re.I))
     elif platform == "independent_site":
         first_para = next((p.strip() for p in re.split(r"\n\s*\n", body_md) if p.strip() and not p.strip().startswith("#")), "")
         result["serp_snippet"] = first_para[:155]
