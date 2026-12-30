@@ -6,6 +6,7 @@ Generates pixel-exact aspect-ratio covers for 3:4 (Xiaohongshu), 9:16 (Douyin/Ti
 from __future__ import annotations
 
 import html
+import re
 from typing import Dict, List, Tuple
 
 ASPECT_DIMENSIONS: Dict[str, Tuple[int, int]] = {
@@ -25,22 +26,30 @@ THEMES: Dict[str, Tuple[str, str, str, str]] = {
 
 
 def wrap_cjk_lines(text: str, max_units: int, max_lines: int = 4) -> List[str]:
+    """Word-aware wrapper for mixed CJK + English titles (never splits ASCII words mid-word)."""
+    tokens = re.findall(r"[A-Za-z0-9_@#%+:./-]+|\s+|.", text.strip())
     lines: List[str] = []
     buf = ""
     units = 0
-    for ch in text.strip():
-        u = 2 if ord(ch) > 127 else 1
-        if units + u > max_units:
-            lines.append(buf)
+    for tok in tokens:
+        if not buf and tok.isspace():
+            continue
+        tu = sum(2 if ord(c) > 127 else 1 for c in tok)
+        if units + tu > max_units and buf:
+            lines.append(buf.rstrip())
             if len(lines) >= max_lines:
                 return lines
-            buf = ch
-            units = u
+            if tok.isspace():
+                buf = ""
+                units = 0
+            else:
+                buf = tok
+                units = tu
         else:
-            buf += ch
-            units += u
-    if buf and len(lines) < max_lines:
-        lines.append(buf)
+            buf += tok
+            units += tu
+    if buf.strip() and len(lines) < max_lines:
+        lines.append(buf.rstrip())
     return lines or ["via54Helm"]
 
 

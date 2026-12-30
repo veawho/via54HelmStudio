@@ -45,6 +45,7 @@ import mcg_client as mcg_core
 PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     "independent_site": {
         "name": "独立站 / 大型官网",
+        "article_format": "SSR 深度博客 / GEO 支柱页",
         "group": "site",
         "aspect": "16:9",
         "title_max": 60,
@@ -55,6 +56,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "wechat_oa": {
         "name": "微信公众号",
+        "article_format": "公众号深度图文长文",
         "group": "cn_article",
         "aspect": "2.35:1",
         "title_max": 64,
@@ -65,6 +67,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "xiaohongshu": {
         "name": "小红书",
+        "article_format": "3:4 图文笔记 / 深度测评",
         "group": "cn_social",
         "aspect": "3:4",
         "title_max": 20,
@@ -75,6 +78,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "douyin": {
         "name": "抖音",
+        "article_format": "抖音图文 / 短视频口播稿",
         "group": "cn_video",
         "aspect": "9:16",
         "title_max": 30,
@@ -85,6 +89,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "wechat_channels": {
         "name": "微信视频号",
+        "article_format": "视频号图文 / 社交转发干货稿",
         "group": "cn_video",
         "aspect": "9:16",
         "title_max": 30,
@@ -161,6 +166,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "zhihu": {
         "name": "知乎",
+        "article_format": "知乎专业回答 / 专栏长文",
         "group": "cn_article",
         "aspect": "16:9",
         "title_max": 50,
@@ -171,6 +177,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "juejin": {
         "name": "掘金",
+        "article_format": "掘金技术长文 / Benchmark 复盘",
         "group": "cn_article",
         "aspect": "16:9",
         "title_max": 60,
@@ -181,6 +188,7 @@ PLATFORM_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "reddit": {
         "name": "Reddit",
+        "article_format": "Reddit 社区深度长帖 (Anti-Shill)",
         "group": "global_community",
         "aspect": "16:9",
         "title_max": 300,

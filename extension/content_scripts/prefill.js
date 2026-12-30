@@ -10,12 +10,17 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   const titleSelectors = [
     'input[placeholder*="标题"]',
     'textarea[placeholder*="标题"]',
+    'input[placeholder*="Title" i]',
+    'textarea[placeholder*="Title" i]',
     '.title-input input',
     'input[name="title"]',
   ];
   const bodySelectors = [
+    '[data-testid="tweetTextarea_0"]',
     '[contenteditable="true"]',
     'textarea[placeholder*="正文"]',
+    'textarea[placeholder*="Caption" i]',
+    'textarea[placeholder*="Write" i]',
     '.ql-editor',
     '.ProseMirror',
   ];

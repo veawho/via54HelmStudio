@@ -198,6 +198,7 @@ const MODULE_ZH_EN = [
   ['方案 A 平台文章规则', 'Variant A Article Rules'],
   ['方案 B 平台文章规则', 'Variant B Article Rules'],
   ['通用规则', 'General Rules'],
+  ['独立站与知识库', 'Independent Site & KB'],
   ['国内社媒与图文 (8 平台)', 'China Social & Articles (8 Platforms)'],
   ['海外社媒与长文 (5 平台)', 'Global Social & Articles (5 Platforms)'],
   ['快手 (图文滑卡 OneRec-V2)', 'Kuaishou (Carousel Cards · OneRec-V2)'],
@@ -205,15 +206,110 @@ const MODULE_ZH_EN = [
   ['X / Twitter (Articles 长文 / Thread 75×)', 'X / Twitter (Articles / Thread 75x)'],
   ['Facebook (原生长帖 / Sends per Reach)', 'Facebook (Native Long Post / Sends per Reach)'],
   ['小红书 (图文笔记 CES / IDProxy)', 'Xiaohongshu (Graphic Notes · CES / IDProxy)'],
+  ['抖音 (HLLM / 7d 收藏)', 'Douyin (HLLM / 7d Saves)'],
+  ['微信视频号 (社交转发)', 'WeChat Channels (Social Shares)'],
+  ['微信公众号 (完读/搜一搜)', 'WeChat OA (Read Completion / Search)'],
+  ['B站 (专栏/硬核三连)', 'Bilibili (Columns / Deep Reviews)'],
+  ['知乎 (盐值/知乎直答)', 'Zhihu (Authority / Zhida RAG)'],
+  ['掘金 (技术长文/Benchmark)', 'Juejin (Tech Long-Form / Benchmark)'],
+  ['YouTube (LRF 长期满意度)', 'YouTube (LRF Long-Term Satisfaction)'],
+  ['Reddit (社区深度长帖 Anti-Shill)', 'Reddit (Long Posts · Anti-Shill)'],
   ['全量 14 平台文章/图文契合度对比（点击切换）', 'All 14 Platforms Article Fit (click to switch)'],
   ['2026 文章算法', '2026 Article Algo'],
   ['快手图文笔记 / 多卡滑卡长文', 'Kuaishou Multi-Card Note'],
   ['Photo Mode 图文滑卡 / Search SEO Caption', 'Photo Mode Carousel / Search SEO Caption'],
   ['X Articles 长文 / Threads 串推 (Link-in-Reply)', 'X Articles / Threads (Link-in-Reply)'],
   ['原生长帖 / 多图图文 / Group 深度帖 (Link-in-Comments)', 'Native Long Post / Group (Link-in-Comments)'],
+  ['SSR 深度博客 / GEO 支柱页', 'SSR Deep Blog / GEO Pillar'],
+  ['3:4 图文笔记 / 深度测评', '3:4 Graphic Note / Review'],
+  ['抖音图文 / 短视频口播稿', 'Douyin Carousel / Script'],
+  ['视频号图文 / 社交转发干货稿', 'Channels Graphic / Social Share'],
+  ['公众号深度图文长文', 'WeChat OA Deep Article'],
+  ['B站专栏长文 / 硬核测评稿', 'Bilibili Column / Review'],
+  ['YouTube 深度口播稿 / 社区长帖', 'YouTube Script / Community Post'],
+  ['知乎专业回答 / 专栏长文', 'Zhihu Expert Answer / Column'],
+  ['掘金技术长文 / Benchmark 复盘', 'Juejin Benchmark Article'],
+  ['Reddit 社区深度长帖 (Anti-Shill)', 'Reddit Long Post (Anti-Shill)'],
+  ['主帖含外链强降权', 'Main-post external URL demotion'],
+  ['主帖零外链 (规避外链降权)', 'Zero main-post URL (avoids demotion)'],
+  ['Thread 1/N 或 X Articles 数据结构 (Bookmark Velocity)', '1/N Thread or X Articles data structure (Bookmark Velocity)'],
+  ['缺少 1/N 串推或 X Articles 高密度数据清单', 'Missing 1/N Thread or X Articles data table'],
+  ['深度回复链反问钩子 (Author-Reply 75×)', 'Reply-chain debate hook (Author-Reply 75x)'],
+  ['缺少引发 75× 回复链的立场反问', 'Missing debate question for 75x reply chain'],
+  ['主帖外链卡片强降权', 'Main-post link-card demotion'],
+  ['主帖原生无外链卡片 (Link-in-Comments 合规)', 'Native post without link card (Link-in-Comments OK)'],
+  ['Sends-per-Reach 转发与 >5 词长评钩子', 'Sends-per-Reach share & >5-word comment hook'],
+  ['缺少私信转发或长句讨论钩子', 'Missing DM-share or long-comment prompt'],
+  ['Meta Originality Score 原创实测加分', 'Meta Originality Score first-hand boost'],
+  ['AI 模板腔触发 Originality Score 降权', 'AI-slop triggers Originality Score demotion'],
+  ['原创细节偏薄 (建议补一手案例/数字)', 'Thin originality (add first-hand data)'],
+  ['多卡滑卡结构 (≥3 卡完滑率)', 'Multi-card swipe structure (>=3 cards)'],
+  ['多卡滑卡结构不足 (<3 段)', 'Insufficient swipe cards (<3 blocks)'],
+  ['正文外链/微信硬导流降权', 'Body URL / WeChat hard-redirect penalty'],
+  ['无正文外链/硬导流风险', 'Zero body URL / hard-redirect risk'],
+  ['老铁真感口语与实测通过', 'Colloquial Real-Sense authenticity passed'],
+  ['老铁真感口语度不足 (AI 腔/书面吹捧)', 'Weak colloquial Real-Sense (AI-slop / hype)'],
+  ['老铁复访/收藏互动钩子', 'Core-fan save/comment CTA'],
+  ['缺少结尾老铁互动/收藏口令', 'Missing closing save/comment CTA'],
+  ['Photo Mode 滑卡分页结构 (2.9× 收藏)', 'Photo Mode carousel slides (2.9x saves)'],
+  ['缺少 Photo Mode 分页滑卡结构', 'Missing Photo Mode slide segmentation'],
+  ['Caption 裸露 URL 降权且不可点击', 'Raw URL in caption (unclickable & demoted)'],
+  ['Caption 无裸链污染', 'Clean caption (zero raw URL)'],
+  ['TikTok Search SEO 长尾词/标签锚定', 'TikTok Search SEO keyword & tag anchor'],
+  ['TikTok Search SEO 标签与关键词偏薄', 'Thin TikTok Search SEO tags & keywords'],
+  ['首图 3 秒反差/数字钩子', 'Slide-1 3s contrast/numeric hook'],
+  ['首图 3 秒认知反差钩子偏弱', 'Weak Slide-1 3s contrast hook'],
+  ['标题长度适配 3:4 卡片 (8–20 字)', 'Title fits 3:4 card (8-20 chars)'],
+  ['小红书标题超出 20 字截断红线', 'Title exceeds 20-char XHS truncation limit'],
+  ['正文含站外导流/外链易限流', 'Body off-platform redirect/URL risk'],
+  ['活人感 + 收藏清单符合 CES 2026', 'Authentic tone + save checklist (CES 2026)'],
+  ['疑似营销软文/空洞形容词 (Reddit 踩沉风险)', 'Promotional hype detected (Reddit downvote risk)'],
+  ['去营销化真实社区语态通过', 'Anti-shill authentic community tone passed'],
+  ['实测数据 + 开放讨论 (高 UGC 引用池)', 'Field benchmarks + open discussion (high UGC pool)'],
+  ['结构化分段与一手量化数据锚点', 'Structured headings + first-party quant facts'],
+  ['缺少结构化小标题/清单/对照表', 'Missing headings, checklists, or tables'],
+  ['存在 AI 模板腔降权风险', 'AI-slop demotion risk detected'],
+  ['A/B 心理与算法对比已完成', 'A/B psychology & ranking comparison complete'],
+  ['via54-MCG Core v1.1 · 传播心理学 6 维 & 2026 平台算法契合度', 'via54-MCG Core v1.1 · 6D Psychology & 2026 Platform Ranking Fit'],
+  ['via54-MCG Core v1.0 · 传播心理学 6 维 & 2026 平台算法契合度', 'via54-MCG Core v1.1 · 6D Psychology & 2026 Platform Ranking Fit'],
+  ['融合 LCM 动词具身 · SPEACC · 调节聚焦 · ELM 路径 · 真感力反 AI 腔 与 14 平台一手推荐机制', 'Combines LCM Embodiment · SPEACC · Regulatory Fit · ELM Route · Anti-AI-Slop & 14 First-Party Ranking Engines'],
+  ['14 平台原生排版与安全区预览', '14-Platform Native Layout & Safe-Zone Preview'],
+  ['实时检测标题截断、封面比例与遮挡区', 'Real-time title truncation, cover ratio & UI safe-zone checks'],
+  ['Google 搜索结果 (SERP) 实时预览', 'Live Google SERP Preview'],
+  ['传播心理学 6 维神经认知雷达', '6D Media Psychology Neuro-Cognitive Radar'],
+  ['落地页链接（自动附加 UTM）', 'Landing Page URL (auto-UTM)'],
+  ['标签（逗号分隔）', 'Tags (comma-separated)'],
+  ['正文（Markdown）', 'Body (Markdown)'],
+  ['保存（自动快照）', 'Save (Snapshot)'],
+  ['去多平台发布 →', 'Dispatch Multi-Platform →'],
+  ['调节聚焦：自动识别品类', 'Regulatory Focus: Auto-Detect'],
+  ['真感力通过：未检出高频 AI 模板词', 'Real-Sense Passed: Zero AI-Slop'],
+  ['检出 AI 模板腔：', 'AI-Slop Detected: '],
+  ['创作工坊 Studio', 'Composer Studio'],
+  ['MCG 算法诊断', 'Run MCG Audit'],
+  ['MCG 综合分', 'MCG Composite'],
+  ['心理学 6 维', '6D Psychology'],
+  ['2026 实证 GEO', '2026 Evidence GEO'],
+  ['内容审批流：', 'Approval Flow: '],
+  ['草稿 (draft)', 'Draft'],
+  ['提交复核', 'Submit Review'],
+  ['批准发布', 'Approve'],
+  ['14 端变体', '14 Variants'],
+  ['版本历史', 'Revisions'],
+  ['导出 MD', 'Export MD'],
+  ['合规/GEO', 'Preflight / GEO'],
   ['多卡图文预览', 'Multi-Card Note Preview'],
   ['首条评论放链接', 'Link-in-Comments'],
   ['首条回复放链接', 'Link-in-Reply'],
+  ['X Thread 自动分条（主帖零外链）', 'X Thread Auto-Split (Zero Main-Post URL)'],
+  ['正文含外链将触发 Meta 链接卡片降权 (-12)，下方已自动拆至首条评论', 'URL in main post triggers Meta link-card demotion (-12); moved to 1st comment below'],
+  ['主帖零外链卡片（Link-in-Comments 合规）', 'Zero link card in main post (Link-in-Comments OK)'],
+  ['掘金', 'Juejin'],
+  ['标题', 'Title'],
+  ['新建', 'New'],
+  ['删除', 'Delete'],
+  ['退回', 'Reject'],
+  ['契合', 'Fit'],
   ['调节聚焦：自动识别', 'Regulatory Focus: Auto-Detect'],
   ['防御避害（医药/金融/大额B2B）', 'Prevention Focus (Pharma / Finance / B2B)'],
   ['促进趋利（新品/消费/出海）', 'Promotion Focus (DTC / Consumer / Export)'],
@@ -398,6 +494,9 @@ const MODULE_ZH_EN = [
   ['心理', 'Psych'],
 ].sort((a, b) => b[0].length - a[0].length);
 
+const MODULE_ZH_EN_LONG = MODULE_ZH_EN.filter(([zh]) => zh.length >= 4);
+const MODULE_ZH_EN_SHORT = MODULE_ZH_EN.filter(([zh]) => zh.length < 4);
+
 export function translateZhToEn(raw) {
   if (!raw || typeof raw !== 'string') return raw;
   const hasZh = /[\u4e00-\u9fff]/.test(raw);
@@ -413,9 +512,15 @@ export function translateZhToEn(raw) {
     });
   }
   if (!hasZh) return out;
-  // Run count-noun regexes BEFORE single-word dictionary substitutions so "19 平台" -> "19 Channels" (never "19 Platform")
+  // 1. Apply full multi-char phrases (>=4 chars) FIRST so they are never broken by count regexes or short tokens
+  for (const [zh, en] of MODULE_ZH_EN_LONG) {
+    if (out.includes(zh)) out = out.split(zh).join(en);
+  }
+  // 2. Apply count-noun regexes (guarding 4-digit years like "2026 平台" from becoming "2026 Platforms")
   out = out
-    .replace(/(\d+)\s*平台/g, '$1 Channels')
+    .replace(/(^|[^\d])(\d{1,3})\s*平台/g, '$1$2 Platforms')
+    .replace(/(\d+)\s*字\s*·\s*约\s*(\d+)\s*分钟阅读/g, '$1 chars · ~$2m read')
+    .replace(/实测动词\s*(\d+)\s*个\s*·\s*量化锚点\s*(\d+)\s*处/g, '$1 action verbs · $2 quant facts')
     .replace(/(\d+)\s*笔/g, '$1 deals')
     .replace(/(\d+)\s*款/g, '$1 SKUs')
     .replace(/(\d+)\s*个工具/g, '$1 tools')
@@ -428,7 +533,8 @@ export function translateZhToEn(raw) {
     .replace(/近\s*(\d+)\s*天/g, 'Last $1d')
     .replace(/锚定\s+/g, 'Anchored: ')
     .replace(/距上次校准\s*/g, 'Since calibration: ');
-  for (const [zh, en] of MODULE_ZH_EN) {
+  // 3. Apply short dictionary entries (<4 chars) last
+  for (const [zh, en] of MODULE_ZH_EN_SHORT) {
     if (out.includes(zh)) out = out.split(zh).join(en);
   }
   return out;

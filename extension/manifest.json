@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "via54Helm Relay 零密码发布、社媒与电商伴侣助手",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Zero-password L2 prefill, social creator auto-sync & e-commerce seller/product SEO-GEO companion (zero cloud cookies).",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "host_permissions": [
@@ -17,6 +17,13 @@
     "https://member.bilibili.com/*",
     "https://www.zhihu.com/*",
     "https://api.juejin.cn/*",
+    "https://www.tiktok.com/*",
+    "https://studio.tiktok.com/*",
+    "https://x.com/*",
+    "https://business.facebook.com/*",
+    "https://www.facebook.com/*",
+    "https://studio.youtube.com/*",
+    "https://www.reddit.com/*",
     "https://sycm.taobao.com/*",
     "https://myseller.taobao.com/*",
     "https://sz.jd.com/*",
@@ -53,7 +60,14 @@
         "https://member.bilibili.com/*",
         "https://zhuanlan.zhihu.com/*",
         "https://www.zhihu.com/creator/*",
-        "https://juejin.cn/editor/*"
+        "https://juejin.cn/editor/*",
+        "https://studio.tiktok.com/*",
+        "https://www.tiktok.com/tiktokstudio/*",
+        "https://x.com/*",
+        "https://business.facebook.com/*",
+        "https://www.facebook.com/*",
+        "https://studio.youtube.com/*",
+        "https://www.reddit.com/*"
       ],
       "js": [
         "content_scripts/prefill.js",

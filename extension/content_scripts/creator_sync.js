@@ -13,6 +13,12 @@
     ["bilibili.com", "bilibili"],
     ["zhihu.com", "zhihu"],
     ["juejin.cn", "juejin"],
+    ["tiktok.com", "tiktok"],
+    ["x.com", "x"],
+    ["twitter.com", "x"],
+    ["facebook.com", "facebook"],
+    ["youtube.com", "youtube"],
+    ["reddit.com", "reddit"],
   ];
 
   function detectPlatform() {
@@ -88,11 +94,11 @@
       post_title: postTitle,
       post_url: location.href,
       source_mode: "chrome_extension",
-      views: extractMetricFromText(bodyText, ["曝光", "观看", "播放", "阅读", "浏览"]),
-      likes: extractMetricFromText(bodyText, ["点赞", "获赞", "赞同", "赞"]),
-      favorites: extractMetricFromText(bodyText, ["收藏"]),
-      comments_count: extractMetricFromText(bodyText, ["评论"]),
-      shares: extractMetricFromText(bodyText, ["分享", "转发"]),
+      views: extractMetricFromText(bodyText, ["曝光", "观看", "播放", "阅读", "浏览", "Views", "Impressions", "Reach"]),
+      likes: extractMetricFromText(bodyText, ["点赞", "获赞", "赞同", "赞", "Likes", "Reactions", "Upvotes"]),
+      favorites: extractMetricFromText(bodyText, ["收藏", "Bookmarks", "Saves"]),
+      comments_count: extractMetricFromText(bodyText, ["评论", "Comments", "Replies"]),
+      shares: extractMetricFromText(bodyText, ["分享", "转发", "Shares", "Reposts", "Retweets"]),
       comments: extractVisibleComments(),
     };
     sendResponse({ ok: true, payload });

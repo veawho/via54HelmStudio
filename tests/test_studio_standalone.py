@@ -57,6 +57,22 @@ class TestVia54HelmStudioStandalone(unittest.TestCase):
                 )
                 scopes = {i["scope"] for i in audit["issues"]}
                 self.assertTrue({"x", "facebook", "tiktok", "kuaishou"}.issubset(scopes))
+
+                # Verify M2 Dispatch official_social payload builders enforce Link-in-Reply / Link-in-Comments / Link-in-Bio
+                sys.path.insert(0, str(ROOT / "dispatch"))
+                from adapters.official_social import prepare_official_social_payload
+                xp = prepare_official_social_payload("x_oauth", "GEO 2026", "Read https://via54.net/guide", ["GEO"], utm_url="https://via54.net/guide?utm=x")
+                self.assertEqual(xp["link_strategy"], "link_in_reply")
+                self.assertNotIn("https://", xp["payload"]["text"])
+                self.assertIn("https://via54.net/guide?utm=x", xp["reply_payload"]["payload"]["text"])
+                fbp = prepare_official_social_payload("facebook_oauth", "GEO 2026", "Read https://via54.net/guide", ["GEO"], utm_url="https://via54.net/guide?utm=fb")
+                self.assertEqual(fbp["link_strategy"], "link_in_comments")
+                self.assertNotIn("https://", fbp["payload"]["message"])
+                self.assertIn("https://via54.net/guide?utm=fb", fbp["first_comment_payload"]["payload"]["message"])
+                ttp = prepare_official_social_payload("tiktok_oauth", "GEO 2026", "Read https://via54.net/guide", ["GEO"], utm_url="https://via54.net/guide?utm=tt")
+                self.assertEqual(ttp["link_strategy"], "link_in_bio")
+                self.assertEqual(ttp["payload"]["media_type"], "PHOTO")
+                self.assertNotIn("https://", ttp["payload"]["post_info"]["description"])
             finally:
                 app.conn.close()
 
